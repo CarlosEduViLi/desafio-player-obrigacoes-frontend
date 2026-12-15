@@ -1,0 +1,9 @@
+.git
+.github
+.dart_tool
+.flutter-plugins-dependencies
+build
+coverage
+test
+.env
+.env.*
