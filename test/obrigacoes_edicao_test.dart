@@ -27,7 +27,7 @@ void main() {
             case '/api/sessao':
               return _json({
                 'login': 'funcionario',
-                'perfil': 'FUNCIONARIO',
+                'perfil': 'GESTOR_EMPRESA',
                 'empresaIds': [31],
               });
             case '/api/sessao/csrf':
@@ -39,7 +39,12 @@ void main() {
               ]);
             case '/api/usuarios':
               return _json([
-                {'id': 7, 'nome': 'Ana Silva', 'situacao': situacao},
+                {
+                  'id': 7,
+                  'nome': 'Ana Silva',
+                  'situacao': situacao,
+                  'empresaIds': [31],
+                },
                 {'id': 8, 'nome': 'Responsável inativo', 'situacao': 'INATIVO'},
               ]);
             case '/api/obrigacoes' when pedido.method == 'GET':
@@ -105,7 +110,13 @@ void main() {
       expect(find.text('Pendente'), findsOneWidget);
       expect(find.text('Conferir documentos 📋'), findsOneWidget);
       situacao = 'INATIVO';
-      await tester.tap(find.byTooltip('Editar Conferir documentos 📋'));
+      await tester.ensureVisible(
+        find.byTooltip('Editar Conferir documentos 📋'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byTooltip('Editar Conferir documentos 📋').hitTestable(),
+      );
       await tester.pumpAndSettle();
       expect(
         find.text('Empresa Aurora (inativa, vínculo atual)'),

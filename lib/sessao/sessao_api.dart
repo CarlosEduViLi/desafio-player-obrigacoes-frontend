@@ -4,7 +4,7 @@ import '../api/api_cliente.dart';
 
 enum Perfil {
   administrador('ADMINISTRADOR', 'Administrador'),
-  funcionario('FUNCIONARIO', 'Funcionário'),
+  funcionario('FUNCIONARIO', 'Responsável'),
   gestorEmpresa('GESTOR_EMPRESA', 'Gestor de empresa');
 
   const Perfil(this.codigo, this.rotulo);
@@ -16,7 +16,9 @@ enum Perfil {
     'ADMINISTRADOR' => administrador,
     'FUNCIONARIO' => funcionario,
     'GESTOR_EMPRESA' => gestorEmpresa,
-    _ => throw const ApiException('Não foi possível identificar seu perfil. Entre novamente.'),
+    _ => throw const ApiException(
+      'Não foi possível identificar seu perfil. Entre novamente.',
+    ),
   };
 }
 
@@ -56,7 +58,9 @@ class SessaoApi {
             : const [],
       );
     }
-    throw const SessaoException('Não foi possível confirmar sua sessão. Entre novamente.');
+    throw const SessaoException(
+      'Não foi possível confirmar sua sessão. Entre novamente.',
+    );
   }
 
   Future<Sessao> entrar(String login, String senha) async {

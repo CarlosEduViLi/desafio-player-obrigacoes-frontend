@@ -7,14 +7,16 @@ class ContaAcesso {
     this.login,
     this.perfil,
     this.ativa,
-    this.empresaIds,
-  );
+    this.empresaIds, [
+    this.responsavelId,
+  ]);
 
   final int id;
   final String login;
   final Perfil perfil;
   final bool ativa;
   final List<int> empresaIds;
+  final int? responsavelId;
 
   factory ContaAcesso.deJson(Map<String, Object?> json) => switch (json) {
     {
@@ -30,8 +32,11 @@ class ContaAcesso {
         Perfil.decodificar(perfil),
         ativa,
         empresas.whereType<int>().toList(),
+        json['responsavelId'] as int?,
       ),
-    _ => throw const ApiException('Não foi possível carregar os dados da conta. Tente novamente.'),
+    _ => throw const ApiException(
+      'Não foi possível carregar os dados da conta. Tente novamente.',
+    ),
   };
 }
 
@@ -72,6 +77,15 @@ class AcessosApi {
     api.exigir(resposta, 204);
   }
 
+  Future<void> vincularResponsavel(int contaId, int? responsavelId) async {
+    final resposta = await api.alterar(
+      'PUT',
+      '$_base/contas/$contaId/responsavel',
+      json: {'responsavelId': responsavelId},
+    );
+    api.exigir(resposta, 204);
+  }
+
   Future<void> mudarEmpresas(int id, Set<int> empresas) async {
     final resposta = await api.alterar(
       'PUT',
@@ -96,6 +110,8 @@ class AcessosApi {
       final expiraEm = DateTime.tryParse(data);
       if (expiraEm != null) return ConviteGerado(codigo, expiraEm.toLocal());
     }
-    throw const ApiException('Não foi possível gerar o convite. Tente novamente.');
+    throw const ApiException(
+      'Não foi possível gerar o convite. Tente novamente.',
+    );
   }
 }

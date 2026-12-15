@@ -83,6 +83,8 @@ void main() {
       await tester.tap(find.text('Novo responsável'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), 'Pessoa Responsável');
+      await tester.tap(find.widgetWithText(CheckboxListTile, 'Empresa Alfa'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
       expect(responsaveis.single['nome'], 'Pessoa Responsável');
@@ -161,7 +163,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sem empresas vinculadas'), findsNothing);
     expect(find.text('Empresa Aurora'), findsOneWidget);
-    expect(find.widgetWithText(Tab, 'Responsáveis'), findsNothing);
+    expect(find.widgetWithText(Tab, 'Responsáveis'), findsOneWidget);
   });
 
   testWidgets(
@@ -250,6 +252,8 @@ void main() {
       await tester.tap(find.text('Fechar'));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Editar vínculos'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Editar vínculos'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(CheckboxListTile, 'Empresa Aurora'));
@@ -258,6 +262,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Sem empresas vinculadas'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Inativar'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Inativar'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Inativar'));

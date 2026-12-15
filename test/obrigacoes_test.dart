@@ -63,6 +63,9 @@ void main() {
     await tester.tap(find.widgetWithText(Tab, 'Obrigações'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Nova obrigação'), findsNothing);
+    expect(find.text('Iniciar'), findsNothing);
+    expect(find.text('Concluir'), findsNothing);
     expect(find.text('Obrigação 1'), findsOneWidget);
     expect(find.text('Conferir documentos fiscais'), findsOneWidget);
     expect(find.text('Empresa · Padaria Aurora'), findsNWidgets(3));
@@ -70,14 +73,36 @@ void main() {
     expect(find.text('Pendente'), findsOneWidget);
     expect(find.text('Em andamento'), findsOneWidget);
     expect(find.text('Concluída'), findsOneWidget);
+    await tester.tap(find.text('Pendente · 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Obrigação 2'), findsNothing);
+    final busca = find.byType(TextField);
+    await tester.enterText(busca, 'obrigacao 2');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Nenhuma obrigação corresponde à busca ou ao filtro.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Todas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Obrigação 2'), findsOneWidget);
+    expect(find.text('Obrigação 1'), findsNothing);
+    await tester.tap(find.byTooltip('Limpar busca'));
+    await tester.pumpAndSettle();
+    expect(find.text('Obrigação 1'), findsOneWidget);
     await tester.tap(find.byTooltip('Atualizar obrigações'));
     await tester.pumpAndSettle();
     expect(consultas, 2);
     expect(find.text('Pendente'), findsNothing);
     expect(find.text('Em andamento'), findsNWidgets(2));
+    await tester.ensureVisible(find.text('Anexos').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Anexos').first.hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('Selecionar arquivos'), findsOneWidget);
   });
 
-  testWidgets('gestor consulta a lista sem acessar o cadastro de responsáveis', (
+  testWidgets('gestor consulta responsáveis e possui ações de gestão', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
@@ -106,6 +131,14 @@ void main() {
               'situacao': 'ATIVO',
             },
           ]),
+          '/api/usuarios' => _json([
+            {
+              'id': 7,
+              'nome': 'Ana Silva',
+              'situacao': 'ATIVO',
+              'empresaIds': [31],
+            },
+          ]),
           '/api/obrigacoes/1/anexos' => _json([]),
           _ => throw StateError('Rota não autorizada: ${pedido.url.path}'),
         };
@@ -116,18 +149,20 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(Tab, 'Obrigações'));
     await tester.pumpAndSettle();
-    expect(find.text('Responsável · #7'), findsOneWidget);
-    expect(caminhos, isNot(contains('/api/usuarios')));
-    expect(find.widgetWithText(Tab, 'Responsáveis'), findsNothing);
-    expect(find.text('Nova obrigação'), findsNothing);
-    expect(find.text('Iniciar'), findsNothing);
+    expect(find.text('Responsável · Ana Silva'), findsOneWidget);
+    expect(caminhos, contains('/api/usuarios'));
+    expect(find.widgetWithText(Tab, 'Responsáveis'), findsOneWidget);
+    expect(find.text('Nova obrigação'), findsOneWidget);
+    expect(find.text('Iniciar'), findsOneWidget);
     expect(find.text('Concluir'), findsNothing);
-    expect(find.byIcon(Icons.edit_outlined), findsNothing);
+    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text('Anexos'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Anexos'));
     await tester.pumpAndSettle();
     expect(find.text('Documentos anexados'), findsOneWidget);
-    expect(find.text('Selecionar arquivos'), findsNothing);
+    expect(find.text('Selecionar arquivos'), findsOneWidget);
     expect(find.text('Nenhum documento anexado.'), findsOneWidget);
   });
 

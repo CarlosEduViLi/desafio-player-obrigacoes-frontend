@@ -36,7 +36,7 @@ void main() {
           case '/api/sessao':
             return _json({
               'login': 'funcionario',
-              'perfil': 'FUNCIONARIO',
+              'perfil': 'GESTOR_EMPRESA',
               'empresaIds': [31],
             });
           case '/api/sessao/csrf':
@@ -74,7 +74,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(Tab, 'Obrigações'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Iniciar'));
+    await tester.ensureVisible(find.text('Iniciar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Iniciar').hitTestable());
     await tester.pumpAndSettle();
     expect(
       find.text('A obrigação foi atualizada. Confira o status atual.'),
@@ -82,7 +84,9 @@ void main() {
     );
     expect(find.text('Pendente'), findsOneWidget);
     falhar = false;
-    await tester.tap(find.text('Iniciar'));
+    await tester.ensureVisible(find.text('Iniciar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Iniciar').hitTestable());
     await tester.pump();
     expect(find.text('Atualizando…'), findsOneWidget);
     await tester.tap(find.text('Atualizando…'));
@@ -91,12 +95,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Em andamento'), findsOneWidget);
     expect(find.text('Iniciar'), findsNothing);
-    await tester.tap(find.text('Concluir'));
+    await tester.ensureVisible(find.text('Concluir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Concluir').hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
     expect(alteracoes, 2);
-    await tester.tap(find.text('Concluir'));
+    await tester.ensureVisible(find.text('Concluir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Concluir').hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Concluir'));
     await tester.pumpAndSettle();

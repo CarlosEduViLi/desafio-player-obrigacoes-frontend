@@ -99,6 +99,16 @@ class _FormularioObrigacaoState extends State<FormularioObrigacao> {
     builder: (context, dados) {
       final vinculos = dados.data;
       final carregando = dados.connectionState == ConnectionState.waiting;
+      final responsaveis =
+          vinculos?.responsaveis
+              .where(
+                (pessoa) =>
+                    pessoa.empresaIds.contains(_empresaId) ||
+                    (pessoa.id == widget.obrigacao?.responsavelId &&
+                        _empresaId == widget.obrigacao?.empresaId),
+              )
+              .toList() ??
+          <Cadastro>[];
       return PopScope(
         canPop: !_salvando,
         child: AlertDialog(
@@ -184,22 +194,28 @@ class _FormularioObrigacaoState extends State<FormularioObrigacao> {
                                 ),
                               ),
                           ],
-                          onChanged: _salvando ? null : (id) => _empresaId = id,
+                          onChanged: _salvando
+                              ? null
+                              : (id) => setState(() {
+                                  _empresaId = id;
+                                  _responsavelId = null;
+                                }),
                           validator: (id) =>
                               id == null ? 'Selecione a empresa.' : null,
                         ),
                         const SizedBox(height: 16),
                         DropdownButtonFormField<int>(
+                          key: ValueKey(_empresaId),
                           initialValue: _responsavelId,
                           isExpanded: true,
                           decoration: InputDecoration(
                             labelText: 'Responsável',
-                            helperText: vinculos.responsaveis.isEmpty
-                                ? 'Nenhum responsável ativo disponível.'
+                            helperText: responsaveis.isEmpty
+                                ? 'Selecione a empresa e cadastre um responsável vinculado a ela.'
                                 : null,
                           ),
                           items: [
-                            for (final pessoa in vinculos.responsaveis)
+                            for (final pessoa in responsaveis)
                               DropdownMenuItem(
                                 value: pessoa.id,
                                 child: Text(

@@ -27,7 +27,12 @@ void main() {
           if (pedido.method == 'GET') {
             return http.Response(
               jsonEncode([
-                {'id': 1, 'nome': nome, 'situacao': 'ATIVO'},
+                {
+                  'id': 1,
+                  'nome': nome,
+                  'situacao': 'ATIVO',
+                  'empresaIds': [1],
+                },
               ]),
               200,
               headers: {'content-type': 'application/json; charset=utf-8'},
@@ -39,7 +44,12 @@ void main() {
                       as Map<String, dynamic>)['nome']
                   as String;
           return http.Response(
-            jsonEncode({'id': 1, 'nome': nome, 'situacao': 'ATIVO'}),
+            jsonEncode({
+              'id': 1,
+              'nome': nome,
+              'situacao': 'ATIVO',
+              'empresaIds': [1],
+            }),
             pedido.method == 'POST' ? 201 : 200,
             headers: {'content-type': 'application/json; charset=utf-8'},
           );
@@ -61,6 +71,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(tipo.novo));
       await tester.pumpAndSettle();
+      if (tipo == TipoCadastro.responsavel) {
+        await tester.tap(find.byType(CheckboxListTile));
+        await tester.pumpAndSettle();
+      }
       for (final emoji in ['😀', '🇧🇷', '👩🏽‍💻', '1️⃣', '❤️', '🫨']) {
         await tester.enterText(find.byType(TextFormField), 'Nome $emoji');
         await tester.tap(find.text('Salvar'));

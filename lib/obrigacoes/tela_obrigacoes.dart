@@ -4,7 +4,9 @@ import '../api/api_cliente.dart';
 import '../anexos/anexos_api.dart';
 import '../anexos/dialogo_anexos.dart';
 import '../cadastros/cadastros_api.dart';
+import '../widgets/campo_busca.dart';
 import '../widgets/card_registro.dart';
+import '../widgets/pagina_lista.dart';
 import '../widgets/estado_vazio.dart';
 import '../widgets/mensagem_erro.dart';
 import 'obrigacoes_api.dart';
@@ -18,6 +20,7 @@ class TelaObrigacoes extends StatefulWidget {
     required this.cadastros,
     required this.podeVerResponsaveis,
     this.podeEditar = false,
+    this.podeEnviarAnexos,
     super.key,
   });
 
@@ -25,6 +28,7 @@ class TelaObrigacoes extends StatefulWidget {
   final CadastrosApi cadastros;
   final bool podeVerResponsaveis;
   final bool podeEditar;
+  final bool? podeEnviarAnexos;
 
   @override
   State<TelaObrigacoes> createState() => _TelaObrigacoesState();
@@ -32,6 +36,14 @@ class TelaObrigacoes extends StatefulWidget {
 
 class _TelaObrigacoesState extends State<TelaObrigacoes> {
   late Future<_DadosObrigacoes> _dados = _carregar();
+  final _busca = TextEditingController();
+  StatusObrigacao? _status;
+
+  @override
+  void dispose() {
+    _busca.dispose();
+    super.dispose();
+  }
 
   Future<_DadosObrigacoes> _carregar() async {
     final obrigacoes = await widget.api.listar();
@@ -90,7 +102,7 @@ class _TelaObrigacoesState extends State<TelaObrigacoes> {
       api: AnexosApi(widget.api.api),
       obrigacaoId: obrigacao.id,
       titulo: obrigacao.titulo,
-      podeEnviar: widget.podeEditar,
+      podeEnviar: widget.podeEnviarAnexos ?? widget.podeEditar,
     ),
   );
 
@@ -100,114 +112,133 @@ class _TelaObrigacoesState extends State<TelaObrigacoes> {
     builder: (context, dados) {
       final carregando = dados.connectionState == ConnectionState.waiting;
       final lista = dados.data;
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
-        children: [
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 900),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          'Obrigações',
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                      ),
-                      Wrap(
-                        spacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          IconButton(
-                            tooltip: 'Atualizar obrigações',
-                            onPressed: carregando ? null : _atualizar,
-                            icon: const Icon(Icons.refresh),
-                          ),
-                          if (widget.podeEditar)
-                            FilledButton.icon(
-                              onPressed: () => _abrirFormulario(),
-                              icon: const Icon(Icons.add),
-                              label: const Text('Nova obrigação'),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  if (carregando)
-                    const LinearProgressIndicator(
-                      semanticsLabel: 'Carregando obrigações',
-                    )
-                  else if (dados.hasError) ...[
-                    MensagemErro(
-                      dados.error is ApiException
-                          ? (dados.error as ApiException).mensagem
-                          : 'Não foi possível carregar as obrigações.',
-                    ),
-                    const SizedBox(height: 12),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: OutlinedButton.icon(
-                        onPressed: _atualizar,
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Tentar novamente'),
-                      ),
-                    ),
-                  ] else if (lista == null || lista.obrigacoes.isEmpty)
-                    const EstadoVazio('Nenhuma obrigação disponível.')
-                  else
-                    for (final obrigacao in lista.obrigacoes)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: CardRegistro(
-                          key: ValueKey(obrigacao.id),
-                          titulo: obrigacao.titulo,
-                          subtitulo: obrigacao.descricao,
-                          acao: widget.podeEditar
-                              ? IconButton(
-                                  tooltip: 'Editar ${obrigacao.titulo}',
-                                  onPressed: () => _abrirFormulario(obrigacao),
-                                  icon: const Icon(Icons.edit_outlined),
-                                )
-                              : null,
-                          detalhes: [
-                            Text(
-                              'Empresa · ${lista.empresas[obrigacao.empresaId] ?? '#${obrigacao.empresaId}'}',
-                            ),
-                            Text(
-                              'Responsável · ${lista.responsaveis[obrigacao.responsavelId] ?? '#${obrigacao.responsavelId}'}',
-                            ),
-                            IndicadorStatusObrigacao(obrigacao.status),
-                            TextButton.icon(
-                              onPressed: () => _abrirAnexos(obrigacao),
-                              icon: const Icon(Icons.attach_file),
-                              label: const Text('Anexos'),
-                            ),
-                            if (widget.podeEditar &&
-                                obrigacao.status.proximo != null)
-                              AcaoStatusObrigacao(
-                                obrigacao: obrigacao,
-                                api: widget.api,
-                                aoAtualizar: _atualizar,
-                              ),
-                          ],
-                        ),
-                      ),
-                ],
+      final consulta = normalizarBusca(_busca.text);
+      final obrigacoes =
+          lista?.obrigacoes.where((item) {
+            if (_status != null && item.status != _status) return false;
+            return [
+              item.titulo,
+              item.descricao ?? '',
+              lista.empresas[item.empresaId] ?? '',
+              lista.responsaveis[item.responsavelId] ?? '',
+            ].any((texto) => normalizarBusca(texto).contains(consulta));
+          }).toList() ??
+          [];
+      return PaginaLista(
+        titulo: 'Obrigações',
+        descricao:
+            'Acompanhe o andamento das entregas e consulte seus documentos.',
+        acoes: [
+          IconButton.outlined(
+            tooltip: 'Atualizar obrigações',
+            onPressed: carregando ? null : _atualizar,
+            icon: const Icon(Icons.refresh),
+          ),
+          if (widget.podeEditar)
+            FilledButton.icon(
+              onPressed: () => _abrirFormulario(),
+              icon: const Icon(Icons.add),
+              label: const Text('Nova obrigação'),
+            ),
+        ],
+        conteudo: [
+          if (carregando)
+            const LinearProgressIndicator(
+              semanticsLabel: 'Carregando obrigações',
+            )
+          else if (dados.hasError) ...[
+            MensagemErro(
+              dados.error is ApiException
+                  ? (dados.error as ApiException).mensagem
+                  : 'Não foi possível carregar as obrigações.',
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: _atualizar,
+                child: const Text('Tentar novamente'),
               ),
             ),
-          ),
+          ] else if (lista == null || lista.obrigacoes.isEmpty)
+            const EstadoVazio(
+              'Nenhuma obrigação disponível.',
+              icone: Icons.assignment_outlined,
+            )
+          else ...[
+            CampoBusca(
+              rotulo: 'Buscar obrigações',
+              controller: _busca,
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final status in [null, ...StatusObrigacao.values])
+                  ChoiceChip(
+                    label: Text(
+                      status == null
+                          ? 'Todas'
+                          : '${status.rotulo} · ${lista.obrigacoes.where((item) => item.status == status).length}',
+                    ),
+                    selected: _status == status,
+                    onSelected: (_) => setState(() => _status = status),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            if (obrigacoes.isEmpty)
+              const EstadoVazio(
+                'Nenhuma obrigação corresponde à busca ou ao filtro.',
+                icone: Icons.search_off,
+              )
+            else
+              for (final obrigacao in obrigacoes)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _cartao(obrigacao, lista),
+                ),
+          ],
         ],
       );
     },
+  );
+
+  Widget _cartao(Obrigacao obrigacao, _DadosObrigacoes lista) => CardRegistro(
+    key: ValueKey(obrigacao.id),
+    titulo: obrigacao.titulo,
+    subtitulo: obrigacao.descricao,
+    destaque: IndicadorStatusObrigacao(obrigacao.status),
+    acao: widget.podeEditar
+        ? IconButton(
+            tooltip: 'Editar ${obrigacao.titulo}',
+            onPressed: () => _abrirFormulario(obrigacao),
+            icon: const Icon(Icons.edit_outlined),
+          )
+        : null,
+    detalhes: [
+      Text(
+        'Empresa · ${lista.empresas[obrigacao.empresaId] ?? '#${obrigacao.empresaId}'}',
+      ),
+      Text(
+        'Responsável · ${lista.responsaveis[obrigacao.responsavelId] ?? '#${obrigacao.responsavelId}'}',
+      ),
+    ],
+    acoes: [
+      TextButton.icon(
+        onPressed: () => _abrirAnexos(obrigacao),
+        icon: const Icon(Icons.attach_file),
+        label: const Text('Anexos'),
+      ),
+      if (widget.podeEditar && obrigacao.status.proximo != null)
+        AcaoStatusObrigacao(
+          obrigacao: obrigacao,
+          api: widget.api,
+          aoAtualizar: _atualizar,
+        ),
+    ],
   );
 }
 

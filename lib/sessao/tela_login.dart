@@ -67,8 +67,14 @@ class _TelaLoginState extends State<TelaLogin> {
                         vertical: 36,
                       ),
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 400),
-                        child: _conteudo(context, telaLarga),
+                        constraints: const BoxConstraints(maxWidth: 470),
+                        child: Card.outlined(
+                          margin: EdgeInsets.zero,
+                          child: Padding(
+                            padding: EdgeInsets.all(telaLarga ? 36 : 22),
+                            child: _conteudo(context, telaLarga),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -122,7 +128,12 @@ class _TelaLoginState extends State<TelaLogin> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text('Use as credenciais da sua conta.'),
+            Text(
+              'Acesse suas empresas e obrigações.',
+              style: tema.textTheme.bodyMedium?.copyWith(
+                color: tema.colorScheme.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(height: 32),
             TextFormField(
               controller: _login,

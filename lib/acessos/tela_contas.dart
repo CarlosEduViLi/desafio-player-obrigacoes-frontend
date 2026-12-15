@@ -6,6 +6,11 @@ import '../cadastros/cadastros_api.dart';
 import '../sessao/sessao_api.dart';
 import '../validacao/validacao_texto.dart';
 import '../widgets/mensagem_erro.dart';
+import '../widgets/campo_busca.dart';
+import '../widgets/card_registro.dart';
+import '../widgets/estado_vazio.dart';
+import '../widgets/pagina_lista.dart';
+import '../widgets/selo_registro.dart';
 import 'acessos_api.dart';
 
 typedef _Dados = ({List<ContaAcesso> contas, List<Cadastro> empresas});
@@ -22,6 +27,14 @@ class TelaContas extends StatefulWidget {
 
 class _TelaContasState extends State<TelaContas> {
   late Future<_Dados> _dados = _carregar();
+  final _busca = TextEditingController();
+
+  @override
+  void dispose() {
+    _busca.dispose();
+    super.dispose();
+  }
+
   String? _erro;
   bool _alterando = false;
 
@@ -32,6 +45,7 @@ class _TelaContasState extends State<TelaContas> {
 
   void _atualizar() {
     final dados = _carregar();
+    dados.ignore();
     setState(() {
       _erro = null;
       _dados = dados;
@@ -144,85 +158,132 @@ class _TelaContasState extends State<TelaContas> {
     }
   }
 
+  Future<void> _vincularResponsavel(ContaAcesso conta) async {
+    try {
+      final pessoas = await widget.cadastros.listar(TipoCadastro.responsavel);
+      if (!mounted) return;
+      int? selecionado = conta.responsavelId;
+      final confirmar = await showDialog<bool>(
+        context: context,
+        builder: (context) => StatefulBuilder(
+          builder: (context, atualizar) => AlertDialog(
+            title: Text('Responsável de ${conta.login}'),
+            content: SizedBox(
+              width: 410,
+              child: DropdownButtonFormField<int>(
+                initialValue: selecionado,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Responsável'),
+                items: [
+                  const DropdownMenuItem<int>(
+                    value: null,
+                    child: Text('Sem responsável (bloqueia acesso)'),
+                  ),
+                  for (final pessoa in pessoas)
+                    DropdownMenuItem(
+                      value: pessoa.id,
+                      child: Text(pessoa.nome),
+                    ),
+                ],
+                onChanged: (id) => atualizar(() => selecionado = id),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Salvar'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (!mounted || confirmar != true) return;
+      await widget.api.vincularResponsavel(conta.id, selecionado);
+      if (mounted) _atualizar();
+    } on ApiException catch (erro) {
+      if (mounted) setState(() => _erro = erro.mensagem);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder<_Dados>(
     future: _dados,
     builder: (context, resultado) {
       final dados = resultado.data;
-      return ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 16,
-                    runSpacing: 12,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          'Contas e acessos',
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                      ),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          IconButton(
-                            tooltip: 'Atualizar contas',
-                            onPressed: _atualizar,
-                            icon: const Icon(Icons.refresh),
-                          ),
-                          OutlinedButton(
-                            onPressed: dados == null
-                                ? null
-                                : () =>
-                                      _abrir(_Acao.criarConta, dados.empresas),
-                            child: const Text('Nova conta'),
-                          ),
-                          FilledButton.icon(
-                            onPressed: dados == null
-                                ? null
-                                : () => _abrir(
-                                    _Acao.gerarConvite,
-                                    dados.empresas,
-                                  ),
-                            icon: const Icon(Icons.link),
-                            label: const Text('Gerar convite'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  if (_erro case final String mensagem) MensagemErro(mensagem),
-                  if (resultado.connectionState == ConnectionState.waiting)
-                    const LinearProgressIndicator(
-                      semanticsLabel: 'Carregando contas',
-                    )
-                  else if (resultado.error case final ApiException erro)
-                    MensagemErro(erro.mensagem)
-                  else if (dados == null)
-                    const MensagemErro('Não foi possível carregar as contas.')
-                  else if (dados.contas.isEmpty)
-                    const Text(
-                      'Nenhuma conta de funcionário ou gestor cadastrada.',
-                    )
-                  else
-                    for (final conta in dados.contas)
-                      _cartao(conta, dados.empresas),
-                ],
+      final carregando = resultado.connectionState == ConnectionState.waiting;
+      final consulta = normalizarBusca(_busca.text);
+      final contas =
+          dados?.contas
+              .where((conta) => normalizarBusca(conta.login).contains(consulta))
+              .toList() ??
+          [];
+      return PaginaLista(
+        titulo: 'Contas e acessos',
+        descricao: 'Gerencie convites, contas e as empresas liberadas para cada pessoa.',
+        acoes: [
+          IconButton.outlined(
+            tooltip: 'Atualizar contas',
+            onPressed: carregando ? null : _atualizar,
+            icon: const Icon(Icons.refresh),
+          ),
+          OutlinedButton(
+            onPressed: dados == null || carregando
+                ? null
+                : () => _abrir(_Acao.criarConta, dados.empresas),
+            child: const Text('Nova conta'),
+          ),
+          FilledButton.icon(
+            onPressed: dados == null || carregando
+                ? null
+                : () => _abrir(_Acao.gerarConvite, dados.empresas),
+            icon: const Icon(Icons.link),
+            label: const Text('Gerar convite'),
+          ),
+        ],
+        conteudo: [
+          if (_erro case final mensagem?) ...[
+            MensagemErro(mensagem),
+            const SizedBox(height: 12),
+          ],
+          if (carregando)
+            const LinearProgressIndicator(semanticsLabel: 'Carregando contas')
+          else if (dados == null) ...[
+            MensagemErro(
+              resultado.error is ApiException
+                  ? (resultado.error as ApiException).mensagem
+                  : 'Não foi possível carregar as contas.',
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: _atualizar,
+                child: const Text('Tentar novamente'),
               ),
             ),
-          ),
+          ] else if (dados.contas.isEmpty)
+            const EstadoVazio(
+              'Nenhuma conta de funcionário ou gestor cadastrada.',
+            )
+          else ...[
+            CampoBusca(
+              rotulo: 'Buscar por login',
+              controller: _busca,
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 16),
+            if (contas.isEmpty)
+              const EstadoVazio(
+                'Nenhuma conta corresponde à busca.',
+                icone: Icons.search_off,
+              )
+            else
+              for (final conta in contas) _cartao(conta, dados.empresas),
+          ],
         ],
       );
     },
@@ -233,40 +294,36 @@ class _TelaContasState extends State<TelaContas> {
         .where((empresa) => conta.empresaIds.contains(empresa.id))
         .map((empresa) => empresa.nome);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Card.outlined(
-        semanticContainer: false,
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(conta.login, style: Theme.of(context).textTheme.titleMedium),
-              Text(
-                '${conta.perfil.rotulo} · ${conta.ativa ? 'Ativa' : 'Inativa'}',
-              ),
-              const SizedBox(height: 6),
-              Text(
-                nomes.isEmpty ? 'Sem empresas vinculadas' : nomes.join(', '),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                children: [
-                  TextButton(
-                    onPressed: () => _abrir(_Acao.vincular, empresas, conta),
-                    child: const Text('Editar vínculos'),
-                  ),
-                  TextButton(
-                    onPressed: _alterando ? null : () => _mudarSituacao(conta),
-                    child: Text(conta.ativa ? 'Inativar' : 'Reativar'),
-                  ),
-                ],
-              ),
-            ],
-          ),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: CardRegistro(
+        titulo: conta.login,
+        destaque: SeloRegistro(
+          '${conta.perfil.rotulo} · ${conta.ativa ? 'Ativa' : 'Inativa'}',
+          ativo: conta.ativa,
         ),
+        subtitulo: nomes.isEmpty ? 'Sem empresas vinculadas' : nomes.join(', '),
+        acoes: [
+          if (conta.perfil == Perfil.funcionario)
+            TextButton.icon(
+              onPressed: _alterando ? null : () => _vincularResponsavel(conta),
+              icon: const Icon(Icons.person_outline),
+              label: const Text('Vincular responsável'),
+            ),
+          TextButton.icon(
+            onPressed: _alterando
+                ? null
+                : () => _abrir(_Acao.vincular, empresas, conta),
+            icon: const Icon(Icons.business_outlined),
+            label: const Text('Editar vínculos'),
+          ),
+          TextButton.icon(
+            onPressed: _alterando ? null : () => _mudarSituacao(conta),
+            icon: Icon(
+              conta.ativa ? Icons.person_off_outlined : Icons.person_outline,
+            ),
+            label: Text(conta.ativa ? 'Inativar' : 'Reativar'),
+          ),
+        ],
       ),
     );
   }
@@ -425,11 +482,7 @@ class _FormularioAcessoState extends State<_FormularioAcesso> {
                     ],
                   ),
               if (widget.acao == _Acao.vincular) ...[
-                Text(
-                  widget.conta!.perfil == Perfil.gestorEmpresa
-                      ? 'Selecione uma empresa para o gestor.'
-                      : 'Selecione as empresas autorizadas.',
-                ),
+                Text('Selecione as empresas autorizadas.'),
                 for (final empresa in widget.empresas)
                   if (empresa.situacao == Situacao.ativo ||
                       _vinculos.contains(empresa.id))
@@ -475,7 +528,6 @@ class _FormularioAcessoState extends State<_FormularioAcesso> {
   void _selecionarEmpresa(int id, bool selecionada) {
     setState(() {
       if (selecionada) {
-        if (widget.conta!.perfil == Perfil.gestorEmpresa) _vinculos.clear();
         _vinculos.add(id);
       } else {
         _vinculos.remove(id);

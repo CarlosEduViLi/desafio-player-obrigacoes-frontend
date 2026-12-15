@@ -93,12 +93,15 @@ class _ObrigacoesAppState extends State<ObrigacoesApp> {
   @override
   Widget build(BuildContext context) {
     final sessao = _sessao;
-    const fundo = Color(0xFFF5F5ED);
+    const fundo = Color(0xFFF3F6F4);
     final cores = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF254E3F),
-      primary: const Color(0xFF254E3F),
-      surface: const Color(0xFFFFFEF8),
-      onSurface: const Color(0xFF172D25),
+      seedColor: const Color(0xFF21604A),
+      primary: const Color(0xFF185640),
+      surface: Colors.white,
+      onSurface: const Color(0xFF152C23),
+      onSurfaceVariant: const Color(0xFF4A5B52),
+      outline: const Color(0xFF72867A),
+      outlineVariant: const Color(0xFFD9E2DC),
       brightness: Brightness.light,
     );
 
@@ -111,10 +114,43 @@ class _ObrigacoesAppState extends State<ObrigacoesApp> {
       theme: ThemeData(
         colorScheme: cores,
         scaffoldBackgroundColor: fundo,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          titleTextStyle: TextStyle(
+            color: Color(0xFF152C23),
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        textTheme: const TextTheme(
+          headlineMedium: TextStyle(
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.65,
+          ),
+          headlineSmall: TextStyle(
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.4,
+          ),
+        ),
+        dialogTheme: DialogThemeData(
+          backgroundColor: cores.surface,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+        snackBarTheme: const SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
+        ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: Colors.white,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(color: cores.outline),
+          ),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
