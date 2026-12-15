@@ -46,6 +46,7 @@ void main() {
             _obrigacao(2, 'EM_ANDAMENTO'),
             _obrigacao(3, 'CONCLUIDA'),
           ]),
+          '/api/obrigacoes/1/anexos' => _json([]),
           '/api/empresas' => _json([
             {'id': 31, 'nome': 'Padaria Aurora', 'situacao': 'INATIVO'},
           ]),
@@ -105,6 +106,7 @@ void main() {
               'situacao': 'ATIVO',
             },
           ]),
+          '/api/obrigacoes/1/anexos' => _json([]),
           _ => throw StateError('Rota não autorizada: ${pedido.url.path}'),
         };
       }),
@@ -122,6 +124,11 @@ void main() {
     expect(find.text('Concluir'), findsNothing);
     expect(find.byIcon(Icons.edit_outlined), findsNothing);
     expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Anexos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Documentos anexados'), findsOneWidget);
+    expect(find.text('Selecionar arquivos'), findsNothing);
+    expect(find.text('Nenhum documento anexado.'), findsOneWidget);
   });
 
   testWidgets(

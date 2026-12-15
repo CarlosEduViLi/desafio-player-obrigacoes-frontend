@@ -28,20 +28,9 @@ class ApiCliente {
     Object? json,
     Map<String, String>? formulario,
   }) async {
-    final resposta = await get('/api/sessao/csrf');
-    if (resposta.statusCode != 200) throw falhaConexao;
-    final dados = objeto(resposta);
-    final cabecalho = dados['headerName'];
-    final token = dados['token'];
-    if (cabecalho is! String ||
-        cabecalho.isEmpty ||
-        token is! String ||
-        token.isEmpty) {
-      throw const ApiException('Não foi possível confirmar sua sessão. Atualize a página e tente novamente.');
-    }
-
+    final cabecalhos = await _cabecalhosCsrf();
     final pedido = http.Request(metodo, _origem.resolve(caminho));
-    pedido.headers[cabecalho] = token;
+    pedido.headers.addAll(cabecalhos);
     if (formulario != null) {
       pedido.bodyFields = formulario;
     } else if (json != null) {
@@ -51,6 +40,40 @@ class ApiCliente {
     return _requisicao(
       () async => http.Response.fromStream(await _cliente.send(pedido)),
     );
+  }
+
+  Future<http.Response> enviarArquivo(
+    String caminho,
+    String nome,
+    List<int> dados,
+  ) async {
+    final cabecalhos = await _cabecalhosCsrf();
+    final pedido = http.MultipartRequest('POST', _origem.resolve(caminho));
+    pedido.headers.addAll(cabecalhos);
+    pedido.files.add(
+      http.MultipartFile.fromBytes('arquivo', dados, filename: nome),
+    );
+    return _requisicao(
+      () async => http.Response.fromStream(await _cliente.send(pedido)),
+    );
+  }
+
+  Future<Map<String, String>> _cabecalhosCsrf() async {
+    final resposta = await get('/api/sessao/csrf');
+    if (resposta.statusCode != 200) throw falhaConexao;
+    final dados = objeto(resposta);
+    final cabecalho = dados['headerName'];
+    final token = dados['token'];
+    if (cabecalho is! String ||
+        cabecalho.isEmpty ||
+        token is! String ||
+        token.isEmpty) {
+      throw const ApiException(
+        'Não foi possível confirmar sua sessão. Atualize a página e tente novamente.',
+      );
+    }
+
+    return {cabecalho: token};
   }
 
   void exigir(http.Response resposta, int esperado) {
@@ -83,7 +106,9 @@ class ApiCliente {
   List<Map<String, Object?>> lista(http.Response resposta) =>
       _ler<List<Object?>>(resposta).map((item) {
         if (item is Map<String, Object?>) return item;
-        throw const ApiException('Não foi possível carregar os dados. Atualize a página e tente novamente.');
+        throw const ApiException(
+          'Não foi possível carregar os dados. Atualize a página e tente novamente.',
+        );
       }).toList();
 
   T _ler<T>(http.Response resposta) {
@@ -91,9 +116,13 @@ class ApiCliente {
       final dados = jsonDecode(utf8.decode(resposta.bodyBytes));
       if (dados is T) return dados;
     } on FormatException {
-      throw const ApiException('Não foi possível carregar os dados. Atualize a página e tente novamente.');
+      throw const ApiException(
+        'Não foi possível carregar os dados. Atualize a página e tente novamente.',
+      );
     }
-    throw const ApiException('Não foi possível carregar os dados. Atualize a página e tente novamente.');
+    throw const ApiException(
+      'Não foi possível carregar os dados. Atualize a página e tente novamente.',
+    );
   }
 
   Future<http.Response> _requisicao(

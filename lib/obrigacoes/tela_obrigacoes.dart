@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_cliente.dart';
+import '../anexos/anexos_api.dart';
+import '../anexos/dialogo_anexos.dart';
 import '../cadastros/cadastros_api.dart';
 import '../widgets/card_registro.dart';
 import '../widgets/estado_vazio.dart';
@@ -80,6 +82,17 @@ class _TelaObrigacoesState extends State<TelaObrigacoes> {
       ),
     );
   }
+
+  Future<void> _abrirAnexos(Obrigacao obrigacao) => showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => DialogoAnexos(
+      api: AnexosApi(widget.api.api),
+      obrigacaoId: obrigacao.id,
+      titulo: obrigacao.titulo,
+      podeEnviar: widget.podeEditar,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => FutureBuilder<_DadosObrigacoes>(
@@ -173,6 +186,11 @@ class _TelaObrigacoesState extends State<TelaObrigacoes> {
                               'Responsável · ${lista.responsaveis[obrigacao.responsavelId] ?? '#${obrigacao.responsavelId}'}',
                             ),
                             IndicadorStatusObrigacao(obrigacao.status),
+                            TextButton.icon(
+                              onPressed: () => _abrirAnexos(obrigacao),
+                              icon: const Icon(Icons.attach_file),
+                              label: const Text('Anexos'),
+                            ),
                             if (widget.podeEditar &&
                                 obrigacao.status.proximo != null)
                               AcaoStatusObrigacao(

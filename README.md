@@ -42,6 +42,12 @@ Nos cards, **Iniciar** avança de Pendente para Em andamento. **Concluir** pede 
 
 O gestor consulta as obrigações da empresa liberada. Como esse perfil possui acesso restrito ao cadastro de responsáveis, o card identifica o responsável pelo ID. Para administrador e funcionário com vínculo, o nome é carregado pelo cadastro de responsáveis.
 
+## Documentos anexados
+
+Use **Anexos** no card para listar documentos e baixá-los. Administradores e funcionários também podem selecionar vários arquivos e usar **Enviar arquivos**. O limite de tamanho é definido no backend. Se houver falha em um lote, os documentos já enviados aparecem na lista e os restantes permanecem na seleção para tentar novamente. Arquivos vazios ou com emojis no nome recebem orientação para correção.
+
+O download mantém o nome original e passa pela verificação de acesso da API. A seleção e a gravação do arquivo usam os recursos do navegador, integrados por `package:web`.
+
 ## Desenvolvimento
 
 O projeto usa Flutter Web 3.50.3 e Material. Para rodar com o SDK, suba primeiro a API com o Compose do backend. Dentro de `frontend/`, execute:
@@ -63,15 +69,16 @@ flutter build web --release --no-pub --no-web-resources-cdn
 
 - `lib/main.dart` restaura a sessão ao abrir a aplicação e alterna entre a tela de login e a tela autenticada.
 - `lib/sessao/`, `lib/cadastros/` e `lib/acessos/` contêm as telas de sessão, cadastros e gestão de contas e convites.
-- `lib/obrigacoes/` contém a consulta à API e a tela de listagem. Seus widgets específicos ficam em `lib/obrigacoes/widgets/`.
+- `lib/obrigacoes/` contém listagem, formulário de cadastro e edição e ações de status. Seus widgets específicos ficam em `lib/obrigacoes/widgets/`.
+- `lib/anexos/` reúne listagem, envio, download e integração com o seletor de arquivos do navegador.
 - `lib/widgets/` reúne componentes compartilhados entre funcionalidades, incluindo `CardRegistro`, `EstadoVazio` e `MensagemErro`. Cadastros e obrigações utilizam o mesmo card.
 - `lib/validacao/` centraliza a identificação de emojis e a validação de senhas usada nos dois formulários de criação de conta.
 - `lib/api/` centraliza as chamadas à API e obtém o token CSRF antes das operações de gravação. O navegador gerencia o cookie de sessão HTTP-only.
 - `nginx.conf` serve os arquivos compilados e encaminha `/api` à API REST no Compose. A interface e suas requisições usam a mesma origem.
-- `test/` cobre sessão, cadastros, convites, gestão de acessos e listagem de obrigações. `.github/workflows/ci.yml` automatiza análise, testes e build.
+- `test/` cobre sessão, cadastros, convites, gestão de acessos, obrigações e anexos, incluindo falhas parciais no envio e recuperação do conteúdo baixado. `.github/workflows/ci.yml` automatiza análise, testes e build.
 
 ## Melhorias futuras
 
-Implementar as telas de anexos.
+Adicionar filtros e paginação para grandes listas de obrigações e indicadores de progresso para transferências de arquivos.
 
 O planejamento está no [Trello público](https://trello.com/b/PpxMh07G/gerenciamento-de-obrigacoes-desafio-tecnico).
