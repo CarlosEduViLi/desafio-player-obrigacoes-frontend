@@ -147,6 +147,9 @@ class TelaSessao extends StatelessWidget {
                             api: ObrigacoesApi(api.api),
                             cadastros: cadastros,
                             podeVerResponsaveis: podeVerResponsaveis,
+                            podeEditar:
+                                administrador ||
+                                sessao.perfil == Perfil.funcionario,
                           ),
                         ],
                       ),

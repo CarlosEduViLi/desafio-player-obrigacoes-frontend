@@ -6,6 +6,7 @@ import '../widgets/card_registro.dart';
 import '../widgets/estado_vazio.dart';
 import '../widgets/mensagem_erro.dart';
 import 'obrigacoes_api.dart';
+import 'formulario_obrigacao.dart';
 import 'widgets/indicador_status_obrigacao.dart';
 
 class TelaObrigacoes extends StatefulWidget {
@@ -13,12 +14,14 @@ class TelaObrigacoes extends StatefulWidget {
     required this.api,
     required this.cadastros,
     required this.podeVerResponsaveis,
+    this.podeEditar = false,
     super.key,
   });
 
   final ObrigacoesApi api;
   final CadastrosApi cadastros;
   final bool podeVerResponsaveis;
+  final bool podeEditar;
 
   @override
   State<TelaObrigacoes> createState() => _TelaObrigacoesState();
@@ -56,6 +59,27 @@ class _TelaObrigacoesState extends State<TelaObrigacoes> {
     });
   }
 
+  Future<void> _abrirFormulario([Obrigacao? obrigacao]) async {
+    final salva = await showDialog<Obrigacao>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => FormularioObrigacao(
+        api: widget.api,
+        cadastros: widget.cadastros,
+        obrigacao: obrigacao,
+      ),
+    );
+    if (!mounted || salva == null) return;
+    _atualizar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          obrigacao == null ? 'Obrigação criada.' : 'Obrigação atualizada.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder<_DadosObrigacoes>(
     future: _dados,
@@ -71,21 +95,35 @@ class _TelaObrigacoesState extends State<TelaObrigacoes> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 12,
                     children: [
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            'Obrigações',
-                            style: Theme.of(context).textTheme.headlineSmall,
-                          ),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Obrigações',
+                          style: Theme.of(context).textTheme.headlineSmall,
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Atualizar obrigações',
-                        onPressed: carregando ? null : _atualizar,
-                        icon: const Icon(Icons.refresh),
+                      Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          IconButton(
+                            tooltip: 'Atualizar obrigações',
+                            onPressed: carregando ? null : _atualizar,
+                            icon: const Icon(Icons.refresh),
+                          ),
+                          if (widget.podeEditar)
+                            FilledButton.icon(
+                              onPressed: () => _abrirFormulario(),
+                              icon: const Icon(Icons.add),
+                              label: const Text('Nova obrigação'),
+                            ),
+                        ],
                       ),
                     ],
                   ),
@@ -119,6 +157,13 @@ class _TelaObrigacoesState extends State<TelaObrigacoes> {
                           key: ValueKey(obrigacao.id),
                           titulo: obrigacao.titulo,
                           subtitulo: obrigacao.descricao,
+                          acao: widget.podeEditar
+                              ? IconButton(
+                                  tooltip: 'Editar ${obrigacao.titulo}',
+                                  onPressed: () => _abrirFormulario(obrigacao),
+                                  icon: const Icon(Icons.edit_outlined),
+                                )
+                              : null,
                           detalhes: [
                             Text(
                               'Empresa · ${lista.empresas[obrigacao.empresaId] ?? '#${obrigacao.empresaId}'}',

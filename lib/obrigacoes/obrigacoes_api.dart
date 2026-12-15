@@ -14,7 +14,9 @@ enum StatusObrigacao {
     'PENDENTE' => pendente,
     'EM_ANDAMENTO' => emAndamento,
     'CONCLUIDA' => concluida,
-    _ => throw const ApiException('Não foi possível carregar o status da obrigação. Tente novamente.'),
+    _ => throw const ApiException(
+      'Não foi possível carregar o status da obrigação. Tente novamente.',
+    ),
   };
 }
 
@@ -52,7 +54,9 @@ class Obrigacao {
         empresaId: empresaId,
         responsavelId: responsavelId,
       ),
-    _ => throw const ApiException('Não foi possível carregar a obrigação. Tente novamente.'),
+    _ => throw const ApiException(
+      'Não foi possível carregar a obrigação. Tente novamente.',
+    ),
   };
 }
 
@@ -65,5 +69,26 @@ class ObrigacoesApi {
     final resposta = await api.get('/api/obrigacoes');
     api.exigir(resposta, 200);
     return api.lista(resposta).map(Obrigacao.deJson).toList();
+  }
+
+  Future<Obrigacao> salvar({
+    int? id,
+    required String titulo,
+    required String? descricao,
+    required int empresaId,
+    required int responsavelId,
+  }) async {
+    final resposta = await api.alterar(
+      id == null ? 'POST' : 'PUT',
+      id == null ? '/api/obrigacoes' : '/api/obrigacoes/$id',
+      json: {
+        'titulo': titulo,
+        'descricao': descricao,
+        'empresaId': empresaId,
+        'responsavelId': responsavelId,
+      },
+    );
+    api.exigir(resposta, id == null ? 201 : 200);
+    return Obrigacao.deJson(api.objeto(resposta));
   }
 }

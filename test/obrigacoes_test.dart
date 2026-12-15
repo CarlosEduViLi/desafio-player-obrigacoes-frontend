@@ -117,6 +117,8 @@ void main() {
     expect(find.text('Responsável · #7'), findsOneWidget);
     expect(caminhos, isNot(contains('/api/usuarios')));
     expect(find.widgetWithText(Tab, 'Responsáveis'), findsNothing);
+    expect(find.text('Nova obrigação'), findsNothing);
+    expect(find.byIcon(Icons.edit_outlined), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

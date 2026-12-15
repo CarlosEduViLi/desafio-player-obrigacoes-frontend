@@ -36,6 +36,8 @@ Senhas e nomes de empresas e responsáveis rejeitam emojis no cadastro e na edi�
 
 Após entrar, abra a aba **Obrigações** para consultar título, descrição, empresa, responsável e status. Use **Atualizar obrigações** para buscar os dados novamente. A API limita os resultados às empresas autorizadas para a conta. Cadastros inativos continuam disponíveis no histórico.
 
+Administradores e funcionários usam **Nova obrigação** para cadastrar título, descrição opcional, empresa e responsável. O status inicial é Pendente. O botão de edição de cada card abre os dados atuais. Novas atribuições oferecem cadastros ativos. Na edição, vínculos atuais com cadastros inativos continuam disponíveis para preservar o histórico. O gestor consulta os cards.
+
 O gestor consulta as obrigações da empresa liberada. Como esse perfil possui acesso restrito ao cadastro de responsáveis, o card identifica o responsável pelo ID. Para administrador e funcionário com vínculo, o nome é carregado pelo cadastro de responsáveis.
 
 ## Desenvolvimento
@@ -68,6 +70,6 @@ flutter build web --release --no-pub --no-web-resources-cdn
 
 ## Melhorias futuras
 
-Implementar o cadastro e a edição de obrigações, suas transições de status e as telas de anexos.
+Implementar as transições de status das obrigações e as telas de anexos.
 
 O planejamento está no [Trello público](https://trello.com/b/PpxMh07G/gerenciamento-de-obrigacoes-desafio-tecnico).
