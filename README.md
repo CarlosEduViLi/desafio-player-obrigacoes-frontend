@@ -4,7 +4,14 @@ Interface do desafio técnico do Grupo Player. Esta primeira etapa integra o Flu
 
 ## Executar com Docker
 
-Coloque este projeto em `frontend/` e o [repositório do backend](https://github.com/CarlosEduViLi/desafio-player-obrigacoes-backend) em `backend/`, na mesma pasta pai. Crie e preencha `backend/.env` a partir de `backend/.env.example`, conforme o README do backend. Defina o login e a senha do administrador inicial no backend.
+Em uma pasta vazia, clone os dois repositórios lado a lado. Se você já tem as pastas `backend/` e `frontend/`, use seus clones existentes.
+
+```powershell
+git clone https://github.com/CarlosEduViLi/desafio-player-obrigacoes-backend.git backend
+git clone https://github.com/CarlosEduViLi/desafio-player-obrigacoes-frontend.git frontend
+```
+
+Crie e preencha `backend/.env` a partir de `backend/.env.example` conforme o [README do backend](https://github.com/CarlosEduViLi/desafio-player-obrigacoes-backend#executar-localmente). Defina o login e a senha do administrador inicial no backend.
 
 Na pasta pai, execute:
 
