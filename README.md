@@ -1,6 +1,6 @@
 # Gerenciamento de Obrigações - Frontend
 
-Interface do desafio técnico do Grupo Player. Esta primeira etapa integra o Flutter Web à sessão da API e oferece a entrada, a restauração da sessão e a saída da conta.
+Interface do desafio técnico do Grupo Player. O Flutter Web oferece login, cadastro de empresas e responsáveis e revisão de solicitações de acesso.
 
 ## Executar com Docker
 
@@ -20,6 +20,14 @@ docker compose --env-file backend/.env -f backend/compose.yaml -f frontend/compo
 ```
 
 Abra [http://127.0.0.1:8081](http://127.0.0.1:8081/) e use as credenciais da sua conta no backend. A variável opcional `FRONTEND_PORT` altera a porta publicada. Se o administrador já existir no banco, a senha em uso é a cadastrada quando a conta foi criada.
+
+## Perfis e solicitações de acesso
+
+- O **administrador** cadastra e edita empresas e responsáveis. Em **Solicitações**, ele revisa os pedidos de acesso, escolhe as empresas ativas e aprova ou recusa cada pedido.
+- Pela tela de login, use **Solicitar acesso** e escolha **Funcionário** ou **Gestor de empresa**. O login fica disponível depois da aprovação.
+- O **funcionário** consulta as empresas liberadas e pode consultar os responsáveis. O **gestor** tem acesso de consulta à empresa liberada e aos dados dessa empresa expostos pela API.
+
+O responsável é o cadastro usado no vínculo com uma obrigação. As contas que entram no sistema são gerenciadas pelo fluxo de acesso.
 
 ## Desenvolvimento
 
@@ -41,12 +49,13 @@ flutter build web --release --no-pub --no-web-resources-cdn
 ## Estrutura e decisões
 
 - `lib/main.dart` restaura a sessão ao abrir a aplicação e alterna entre a tela de login e a tela autenticada.
-- `lib/sessao/` contém as telas e o cliente de sessão. O cliente obtém o token CSRF da API antes do login e da saída. O navegador gerencia o cookie de sessão HTTP-only.
+- `lib/sessao/`, `lib/cadastros/` e `lib/acessos/` contêm as telas de sessão, cadastros e revisão de solicitações.
+- `lib/api/` centraliza as chamadas à API e obtém o token CSRF antes das operações de gravação. O navegador gerencia o cookie de sessão HTTP-only.
 - `nginx.conf` serve os arquivos compilados e encaminha `/api` à API REST no Compose. A interface e suas requisições usam a mesma origem.
-- `test/` cobre o contrato de sessão e a interface de login. `.github/workflows/ci.yml` automatiza análise, testes e build.
+- `test/` cobre sessão, formulários de cadastro e aprovação de solicitações. `.github/workflows/ci.yml` automatiza análise, testes e build.
 
 ## Melhorias futuras
 
-Implementar telas para empresas, responsáveis e obrigações, com edição, transições de status e anexos. Integrar também a gestão de acessos por empresa.
+Implementar as telas de obrigações, suas transições de status e anexos.
 
 O planejamento está no [Trello público](https://trello.com/b/PpxMh07G/gerenciamento-de-obrigacoes-desafio-tecnico).

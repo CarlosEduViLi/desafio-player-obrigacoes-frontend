@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
 
 import 'sessao/sessao_api.dart';
 import 'sessao/tela_login.dart';
@@ -128,12 +128,18 @@ class _ObrigacoesAppState extends State<ObrigacoesApp> {
             )
           : sessao != null
           ? TelaSessao(
+              api: widget.api,
               sessao: sessao,
               ocupado: _ocupado,
               erro: _erro,
               aoSair: _sair,
             )
-          : TelaLogin(ocupado: _ocupado, erro: _erro, aoEntrar: _entrar),
+          : TelaLogin(
+              api: widget.api,
+              ocupado: _ocupado,
+              erro: _erro,
+              aoEntrar: _entrar,
+            ),
     );
   }
 }

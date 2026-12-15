@@ -1,15 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'mensagem_erro.dart';
+import 'sessao_api.dart';
+import 'tela_solicitar_acesso.dart';
 
 class TelaLogin extends StatefulWidget {
   const TelaLogin({
+    required this.api,
     required this.ocupado,
     required this.erro,
     required this.aoEntrar,
     super.key,
   });
 
+  final SessaoApi api;
   final bool ocupado;
   final String? erro;
   final Future<void> Function(String login, String senha) aoEntrar;
@@ -116,7 +120,7 @@ class _TelaLoginState extends State<TelaLogin> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text('Use suas credenciais do escritório.'),
+            const Text('Use as credenciais da sua conta.'),
             const SizedBox(height: 32),
             TextFormField(
               controller: _login,
@@ -165,6 +169,19 @@ class _TelaLoginState extends State<TelaLogin> {
             FilledButton(
               onPressed: widget.ocupado ? null : _enviar,
               child: Text(widget.ocupado ? 'Entrando…' : 'Entrar'),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: widget.ocupado
+                  ? null
+                  : () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => TelaSolicitarAcesso(api: widget.api),
+                        ),
+                      );
+                    },
+              child: const Text('Solicitar acesso'),
             ),
           ],
         ),

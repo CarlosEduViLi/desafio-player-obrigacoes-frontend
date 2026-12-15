@@ -38,6 +38,8 @@ void main() {
                     200,
                   )
                 : http.Response('', 401);
+          case '/api/empresas':
+            return http.Response('[]', 200);
           default:
             throw StateError('Rota inesperada: ${req.url.path}');
         }
@@ -64,12 +66,12 @@ void main() {
     await tester.enterText(campos.last, 'senha.correta');
     await tester.tap(entrar);
     await tester.pumpAndSettle();
-    expect(find.text('Sessão ativa'), findsOneWidget);
+    expect(find.text('admin.teste'), findsOneWidget);
     expect(find.text('Administrador'), findsOneWidget);
 
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
     expect(find.text('Entre na sua conta'), findsOneWidget);
-    expect(find.text('Sessão ativa'), findsNothing);
+    expect(find.text('Administrador'), findsNothing);
   });
 }

@@ -1,15 +1,23 @@
-import 'dart:async';
-import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 
+import '../api/api_cliente.dart';
+
 enum Perfil {
-  administrador('Administrador'),
-  funcionario('Funcionário');
+  administrador('ADMINISTRADOR', 'Administrador'),
+  funcionario('FUNCIONARIO', 'Funcionário'),
+  gestorEmpresa('GESTOR_EMPRESA', 'Gestor de empresa');
 
-  const Perfil(this.rotulo);
+  const Perfil(this.codigo, this.rotulo);
 
+  final String codigo;
   final String rotulo;
+
+  static Perfil decodificar(Object? codigo) => switch (codigo) {
+    'ADMINISTRADOR' => administrador,
+    'FUNCIONARIO' => funcionario,
+    'GESTOR_EMPRESA' => gestorEmpresa,
+    _ => throw const ApiException('A API retornou um perfil inválido.'),
+  };
 }
 
 class Sessao {
@@ -19,45 +27,31 @@ class Sessao {
   final Perfil perfil;
 }
 
-class SessaoException implements Exception {
-  const SessaoException(this.mensagem);
-
-  final String mensagem;
-}
+typedef SessaoException = ApiException;
 
 class SessaoApi {
-  SessaoApi(this._cliente, {Uri? origem}) : _origem = origem ?? Uri.base;
+  SessaoApi(http.Client cliente, {Uri? origem})
+    : api = ApiCliente(cliente, origem: origem);
 
-  final http.Client _cliente;
-  final Uri _origem;
-  static const _limite = Duration(seconds: 15);
-  static const _falhaConexao = SessaoException(
-    'Não foi possível conectar à API. Tente novamente.',
-  );
+  final ApiCliente api;
+  static const _base = '/api/sessao';
 
   Future<Sessao?> consultar() async {
-    final resposta = await _obter('');
+    final resposta = await api.get(_base);
     if (resposta.statusCode == 401) return null;
-    if (resposta.statusCode != 200) throw _falhaConexao;
-
-    final dados = _lerJson(resposta);
-    return switch ((dados['login'], dados['perfil'])) {
-      (final String login, 'ADMINISTRADOR') => Sessao(
-        login: login,
-        perfil: Perfil.administrador,
-      ),
-      (final String login, 'FUNCIONARIO') => Sessao(
-        login: login,
-        perfil: Perfil.funcionario,
-      ),
-      _ => throw const SessaoException('A API retornou uma sessão inválida.'),
-    };
+    if (resposta.statusCode != 200) throw ApiCliente.falhaConexao;
+    final dados = api.objeto(resposta);
+    if (dados['login'] case final String login) {
+      return Sessao(login: login, perfil: Perfil.decodificar(dados['perfil']));
+    }
+    throw const SessaoException('A API retornou uma sessão inválida.');
   }
 
   Future<Sessao> entrar(String login, String senha) async {
-    final resposta = await _enviar(
-      '/login',
-      campos: {'username': login, 'password': senha},
+    final resposta = await api.alterar(
+      'POST',
+      '$_base/login',
+      formulario: {'username': login, 'password': senha},
     );
     if (resposta.statusCode == 401) {
       throw const SessaoException('Login ou senha incorretos.');
@@ -67,15 +61,34 @@ class SessaoApi {
         'Não foi possível validar o acesso. Tente novamente.',
       );
     }
-    if (resposta.statusCode != 204) throw _falhaConexao;
+    if (resposta.statusCode != 204) throw ApiCliente.falhaConexao;
     return await consultar() ??
         (throw const SessaoException(
           'Não foi possível iniciar a sessão. Tente novamente.',
         ));
   }
 
+  Future<void> solicitarCadastro({
+    required String login,
+    required String senha,
+    required Perfil perfil,
+    required String empresaInformada,
+  }) async {
+    final resposta = await api.alterar(
+      'POST',
+      '$_base/cadastro',
+      json: {
+        'login': login,
+        'senha': senha,
+        'perfil': perfil.codigo,
+        'empresaInformada': empresaInformada,
+      },
+    );
+    api.exigir(resposta, 202);
+  }
+
   Future<void> sair() async {
-    final resposta = await _enviar('/sair');
+    final resposta = await api.alterar('POST', '$_base/sair');
     if (resposta.statusCode == 204 || resposta.statusCode == 401) return;
     if (resposta.statusCode == 403 && await consultar() == null) return;
     throw const SessaoException(
@@ -83,58 +96,5 @@ class SessaoApi {
     );
   }
 
-  Future<http.Response> _obter(String caminho) {
-    return _requisicao(() => _cliente.get(_rota(caminho)));
-  }
-
-  Future<http.Response> _enviar(
-    String caminho, {
-    Map<String, String>? campos,
-  }) async {
-    final resposta = await _obter('/csrf');
-    if (resposta.statusCode != 200) throw _falhaConexao;
-
-    final dados = _lerJson(resposta);
-    if (dados case {
-      'headerName': final String cabecalho,
-      'token': final String token,
-    }) {
-      if (cabecalho.isNotEmpty && token.isNotEmpty) {
-        return _requisicao(
-          () => _cliente.post(
-            _rota(caminho),
-            headers: {cabecalho: token},
-            body: campos,
-          ),
-        );
-      }
-    }
-    throw const SessaoException('A API não retornou a proteção de sessão.');
-  }
-
-  Uri _rota(String caminho) => _origem.resolve('/api/sessao$caminho');
-
-  Future<http.Response> _requisicao(
-    Future<http.Response> Function() enviar,
-  ) async {
-    try {
-      return await enviar().timeout(_limite);
-    } on http.ClientException {
-      throw _falhaConexao;
-    } on TimeoutException {
-      throw _falhaConexao;
-    }
-  }
-
-  Map<String, Object?> _lerJson(http.Response resposta) {
-    try {
-      final dados = jsonDecode(utf8.decode(resposta.bodyBytes));
-      if (dados is Map<String, Object?>) return dados;
-    } on FormatException {
-      throw const SessaoException('A API retornou uma resposta inválida.');
-    }
-    throw const SessaoException('A API retornou uma resposta inválida.');
-  }
-
-  void fechar() => _cliente.close();
+  void fechar() => api.fechar();
 }
