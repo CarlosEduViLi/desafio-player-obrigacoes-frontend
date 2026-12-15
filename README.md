@@ -74,7 +74,7 @@ flutter build web --release --no-pub --no-web-resources-cdn
 - `lib/widgets/` reúne componentes compartilhados entre funcionalidades, incluindo `CardRegistro`, `EstadoVazio` e `MensagemErro`. Cadastros e obrigações utilizam o mesmo card.
 - `lib/validacao/` centraliza a identificação de emojis e a validação de senhas usada nos dois formulários de criação de conta.
 - `lib/api/` centraliza as chamadas à API e obtém o token CSRF antes das operações de gravação. O navegador gerencia o cookie de sessão HTTP-only.
-- `nginx.conf` serve os arquivos compilados e encaminha `/api` à API REST no Compose. A interface e suas requisições usam a mesma origem.
+- `nginx.conf` serve os arquivos compilados e encaminha `/api` à API REST no Compose. A interface e suas requisições usam a mesma origem. Os arquivos estáticos são revalidados pelo navegador a cada uso para carregar as atualizações da interface.
 - `test/` cobre sessão, cadastros, convites, gestão de acessos, obrigações e anexos, incluindo falhas parciais no envio e recuperação do conteúdo baixado. `.github/workflows/ci.yml` automatiza análise, testes e build.
 
 ## Melhorias futuras
