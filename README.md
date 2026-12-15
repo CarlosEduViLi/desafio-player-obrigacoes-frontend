@@ -1,4 +1,4 @@
-# Gerenciamento de Obrigações — Frontend
+# Gerenciamento de Obrigações - Frontend
 
 Interface do desafio técnico do Grupo Player. Esta primeira etapa integra o Flutter Web à sessão da API e oferece a entrada, a restauração da sessão e a saída da conta.
 
