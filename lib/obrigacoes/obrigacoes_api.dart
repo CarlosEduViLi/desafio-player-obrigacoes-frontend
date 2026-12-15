@@ -10,6 +10,12 @@ enum StatusObrigacao {
   final String codigo;
   final String rotulo;
 
+  StatusObrigacao? get proximo => switch (this) {
+    pendente => emAndamento,
+    emAndamento => concluida,
+    concluida => null,
+  };
+
   static StatusObrigacao decodificar(Object? codigo) => switch (codigo) {
     'PENDENTE' => pendente,
     'EM_ANDAMENTO' => emAndamento,
@@ -64,6 +70,16 @@ class ObrigacoesApi {
   const ObrigacoesApi(this.api);
 
   final ApiCliente api;
+
+  Future<Obrigacao> alterarStatus(int id, StatusObrigacao status) async {
+    final resposta = await api.alterar(
+      'PATCH',
+      '/api/obrigacoes/$id/status',
+      json: {'status': status.codigo},
+    );
+    api.exigir(resposta, 200);
+    return Obrigacao.deJson(api.objeto(resposta));
+  }
 
   Future<List<Obrigacao>> listar() async {
     final resposta = await api.get('/api/obrigacoes');

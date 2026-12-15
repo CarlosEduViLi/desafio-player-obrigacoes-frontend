@@ -8,6 +8,7 @@ import '../widgets/mensagem_erro.dart';
 import 'obrigacoes_api.dart';
 import 'formulario_obrigacao.dart';
 import 'widgets/indicador_status_obrigacao.dart';
+import 'widgets/acao_status_obrigacao.dart';
 
 class TelaObrigacoes extends StatefulWidget {
   const TelaObrigacoes({
@@ -172,6 +173,13 @@ class _TelaObrigacoesState extends State<TelaObrigacoes> {
                               'Responsável · ${lista.responsaveis[obrigacao.responsavelId] ?? '#${obrigacao.responsavelId}'}',
                             ),
                             IndicadorStatusObrigacao(obrigacao.status),
+                            if (widget.podeEditar &&
+                                obrigacao.status.proximo != null)
+                              AcaoStatusObrigacao(
+                                obrigacao: obrigacao,
+                                api: widget.api,
+                                aoAtualizar: _atualizar,
+                              ),
                           ],
                         ),
                       ),

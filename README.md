@@ -38,6 +38,8 @@ Após entrar, abra a aba **Obrigações** para consultar título, descrição, e
 
 Administradores e funcionários usam **Nova obrigação** para cadastrar título, descrição opcional, empresa e responsável. O status inicial é Pendente. O botão de edição de cada card abre os dados atuais. Novas atribuições oferecem cadastros ativos. Na edição, vínculos atuais com cadastros inativos continuam disponíveis para preservar o histórico. O gestor consulta os cards.
 
+Nos cards, **Iniciar** avança de Pendente para Em andamento. **Concluir** pede confirmação e avança para Concluída. Cada operação é validada pela API. Uma obrigação concluída tem status definitivo. Durante o envio, o botão fica desabilitado para evitar solicitações duplicadas.
+
 O gestor consulta as obrigações da empresa liberada. Como esse perfil possui acesso restrito ao cadastro de responsáveis, o card identifica o responsável pelo ID. Para administrador e funcionário com vínculo, o nome é carregado pelo cadastro de responsáveis.
 
 ## Desenvolvimento
@@ -70,6 +72,6 @@ flutter build web --release --no-pub --no-web-resources-cdn
 
 ## Melhorias futuras
 
-Implementar as transições de status das obrigações e as telas de anexos.
+Implementar as telas de anexos.
 
 O planejamento está no [Trello público](https://trello.com/b/PpxMh07G/gerenciamento-de-obrigacoes-desafio-tecnico).
