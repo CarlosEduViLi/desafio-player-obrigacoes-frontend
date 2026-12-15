@@ -1,6 +1,6 @@
 # Gerenciamento de Obrigações - Frontend
 
-Interface do desafio técnico do Grupo Player. O Flutter Web oferece login, cadastro de empresas e responsáveis e gestão de contas e convites.
+Interface do desafio técnico do Grupo Player. O Flutter Web oferece login, cadastro de empresas e responsáveis, gestão de contas e convites e consulta de obrigações.
 
 ## Executar com Docker
 
@@ -30,6 +30,14 @@ Abra [http://127.0.0.1:8081](http://127.0.0.1:8081/) e use as credenciais da sua
 
 O responsável é o cadastro usado no vínculo com uma obrigação. As contas que entram no sistema são gerenciadas pelo fluxo de acesso.
 
+Senhas e nomes de empresas e responsáveis rejeitam emojis no cadastro e na edição, com validação no Flutter e no backend. A API também rejeita emojis nos nomes de arquivos anexados. Acentos, números e símbolos comuns são permitidos conforme as regras de cada campo. Títulos e descrições das obrigações aceitam emojis.
+
+## Consulta de obrigações
+
+Após entrar, abra a aba **Obrigações** para consultar título, descrição, empresa, responsável e status. Use **Atualizar obrigações** para buscar os dados novamente. A API limita os resultados às empresas autorizadas para a conta. Cadastros inativos continuam disponíveis no histórico.
+
+O gestor consulta as obrigações da empresa liberada. Como esse perfil possui acesso restrito ao cadastro de responsáveis, o card identifica o responsável pelo ID. Para administrador e funcionário com vínculo, o nome é carregado pelo cadastro de responsáveis.
+
 ## Desenvolvimento
 
 O projeto usa Flutter Web 3.50.3 e Material. Para rodar com o SDK, suba primeiro a API com o Compose do backend. Dentro de `frontend/`, execute:
@@ -51,12 +59,15 @@ flutter build web --release --no-pub --no-web-resources-cdn
 
 - `lib/main.dart` restaura a sessão ao abrir a aplicação e alterna entre a tela de login e a tela autenticada.
 - `lib/sessao/`, `lib/cadastros/` e `lib/acessos/` contêm as telas de sessão, cadastros e gestão de contas e convites.
+- `lib/obrigacoes/` contém a consulta à API e a tela de listagem. Seus widgets específicos ficam em `lib/obrigacoes/widgets/`.
+- `lib/widgets/` reúne componentes compartilhados entre funcionalidades, incluindo `CardRegistro`, `EstadoVazio` e `MensagemErro`. Cadastros e obrigações utilizam o mesmo card.
+- `lib/validacao/` centraliza a identificação de emojis e a validação de senhas usada nos dois formulários de criação de conta.
 - `lib/api/` centraliza as chamadas à API e obtém o token CSRF antes das operações de gravação. O navegador gerencia o cookie de sessão HTTP-only.
 - `nginx.conf` serve os arquivos compilados e encaminha `/api` à API REST no Compose. A interface e suas requisições usam a mesma origem.
-- `test/` cobre sessão, cadastros, convites e gestão de acessos. `.github/workflows/ci.yml` automatiza análise, testes e build.
+- `test/` cobre sessão, cadastros, convites, gestão de acessos e listagem de obrigações. `.github/workflows/ci.yml` automatiza análise, testes e build.
 
 ## Melhorias futuras
 
-Implementar as telas de obrigações, suas transições de status e anexos.
+Implementar o cadastro e a edição de obrigações, suas transições de status e as telas de anexos.
 
 O planejamento está no [Trello público](https://trello.com/b/PpxMh07G/gerenciamento-de-obrigacoes-desafio-tecnico).

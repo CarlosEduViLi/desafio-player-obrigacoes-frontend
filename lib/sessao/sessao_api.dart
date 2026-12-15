@@ -16,7 +16,7 @@ enum Perfil {
     'ADMINISTRADOR' => administrador,
     'FUNCIONARIO' => funcionario,
     'GESTOR_EMPRESA' => gestorEmpresa,
-    _ => throw const ApiException('A API retornou um perfil inválido.'),
+    _ => throw const ApiException('Não foi possível identificar seu perfil. Entre novamente.'),
   };
 }
 
@@ -56,7 +56,7 @@ class SessaoApi {
             : const [],
       );
     }
-    throw const SessaoException('A API retornou uma sessão inválida.');
+    throw const SessaoException('Não foi possível confirmar sua sessão. Entre novamente.');
   }
 
   Future<Sessao> entrar(String login, String senha) async {

@@ -130,7 +130,7 @@ void main() {
         isA<SessaoException>().having(
           (erro) => erro.mensagem,
           'mensagem',
-          'Não foi possível conectar à API. Tente novamente.',
+          'Não foi possível acessar o sistema. Verifique sua conexão e tente novamente.',
         ),
       ),
     );

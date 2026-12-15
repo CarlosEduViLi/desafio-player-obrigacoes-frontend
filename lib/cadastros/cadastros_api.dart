@@ -43,7 +43,7 @@ class Cadastro {
       Cadastro(id: id, nome: nome, situacao: Situacao.ativo),
     {'id': final int id, 'nome': final String nome, 'situacao': 'INATIVO'} =>
       Cadastro(id: id, nome: nome, situacao: Situacao.inativo),
-    _ => throw const ApiException('A API retornou um cadastro inválido.'),
+    _ => throw const ApiException('Não foi possível carregar o cadastro. Tente novamente.'),
   };
 }
 

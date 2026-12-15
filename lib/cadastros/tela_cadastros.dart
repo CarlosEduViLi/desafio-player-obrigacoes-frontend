@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_cliente.dart';
-import '../sessao/mensagem_erro.dart';
+import '../validacao/validacao_texto.dart';
+import '../widgets/card_registro.dart';
+import '../widgets/estado_vazio.dart';
+import '../widgets/mensagem_erro.dart';
 import 'cadastros_api.dart';
 
 class TelaCadastros extends StatefulWidget {
@@ -107,30 +110,21 @@ class _TelaCadastrosState extends State<TelaCadastros> {
                       'Não foi possível carregar os cadastros.',
                     )
                   else if (dados.data?.isEmpty ?? true)
-                    const Card.outlined(
-                      child: Padding(
-                        padding: EdgeInsets.all(20),
-                        child: Text('Nenhum cadastro disponível.'),
-                      ),
-                    )
+                    const EstadoVazio('Nenhum cadastro disponível.')
                   else
                     for (final cadastro in dados.data!)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: Card.outlined(
-                          semanticContainer: false,
-                          margin: EdgeInsets.zero,
-                          child: ListTile(
-                            title: Text(cadastro.nome),
-                            subtitle: Text(cadastro.situacao.rotulo),
-                            trailing: widget.podeEditar
-                                ? IconButton(
-                                    tooltip: 'Editar ${cadastro.nome}',
-                                    icon: const Icon(Icons.edit_outlined),
-                                    onPressed: () => _abrirFormulario(cadastro),
-                                  )
-                                : null,
-                          ),
+                        child: CardRegistro(
+                          titulo: cadastro.nome,
+                          subtitulo: cadastro.situacao.rotulo,
+                          acao: widget.podeEditar
+                              ? IconButton(
+                                  tooltip: 'Editar ${cadastro.nome}',
+                                  icon: const Icon(Icons.edit_outlined),
+                                  onPressed: () => _abrirFormulario(cadastro),
+                                )
+                              : null,
                         ),
                       ),
                 ],
@@ -216,9 +210,15 @@ class _FormularioCadastroState extends State<_FormularioCadastro> {
                 readOnly: _salvando,
                 maxLength: 150,
                 decoration: const InputDecoration(labelText: 'Nome'),
-                validator: (valor) => valor == null || valor.trim().isEmpty
-                    ? 'Informe o nome.'
-                    : null,
+                validator: (valor) {
+                  if (valor == null || valor.trim().isEmpty) {
+                    return 'Informe o nome.';
+                  }
+                  if (contemEmoji(valor)) {
+                    return 'Use um nome sem emojis.';
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<Situacao>(

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'mensagem_erro.dart';
+import '../widgets/mensagem_erro.dart';
 import 'sessao_api.dart';
 import 'tela_criar_conta.dart';
 

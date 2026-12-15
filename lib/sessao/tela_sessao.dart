@@ -4,8 +4,10 @@ import '../acessos/acessos_api.dart';
 import '../acessos/tela_contas.dart';
 import '../cadastros/cadastros_api.dart';
 import '../cadastros/tela_cadastros.dart';
+import '../obrigacoes/obrigacoes_api.dart';
+import '../obrigacoes/tela_obrigacoes.dart';
+import '../widgets/mensagem_erro.dart';
 import 'dialogo_convite.dart';
-import 'mensagem_erro.dart';
 import 'sessao_api.dart';
 
 class TelaSessao extends StatelessWidget {
@@ -58,6 +60,7 @@ class TelaSessao extends StatelessWidget {
           text: 'Contas e acessos',
           icon: Icon(Icons.manage_accounts_outlined),
         ),
+      const Tab(text: 'Obrigações', icon: Icon(Icons.assignment_outlined)),
     ];
     final erros = erro;
     return DefaultTabController(
@@ -140,6 +143,11 @@ class TelaSessao extends StatelessWidget {
                               api: AcessosApi(api.api),
                               cadastros: cadastros,
                             ),
+                          TelaObrigacoes(
+                            api: ObrigacoesApi(api.api),
+                            cadastros: cadastros,
+                            podeVerResponsaveis: podeVerResponsaveis,
+                          ),
                         ],
                       ),
               ),

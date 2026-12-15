@@ -1,12 +1,11 @@
-import 'dart:convert';
-
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_cliente.dart';
 import '../cadastros/cadastros_api.dart';
-import '../sessao/mensagem_erro.dart';
 import '../sessao/sessao_api.dart';
+import '../validacao/validacao_texto.dart';
+import '../widgets/mensagem_erro.dart';
 import 'acessos_api.dart';
 
 typedef _Dados = ({List<ContaAcesso> contas, List<Cadastro> empresas});
@@ -382,9 +381,12 @@ class _FormularioAcessoState extends State<_FormularioAcesso> {
                 TextFormField(
                   controller: _login,
                   readOnly: _salvando,
-                  decoration: const InputDecoration(labelText: 'Login'),
+                  decoration: const InputDecoration(
+                    labelText: 'Login',
+                    errorMaxLines: 3,
+                  ),
                   validator: (texto) =>
-                      _loginValido.hasMatch(texto?.trim() ?? '') ? null : 'Use de 3 a 100 letras, números, pontos, hífens ou sublinhados.',
+                      _loginValido.hasMatch(texto?.trim() ?? '') ? null : 'Use de 3 a 100 caracteres, sem espaços ou acentos. Você pode usar letras, números e os símbolos . _ -.',
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
@@ -392,14 +394,11 @@ class _FormularioAcessoState extends State<_FormularioAcesso> {
                   readOnly: _salvando,
                   obscureText: true,
                   autocorrect: false,
-                  decoration: const InputDecoration(labelText: 'Senha'),
-                  validator: (texto) {
-                    final valor = texto ?? '';
-                    return valor.runes.length >= 12 &&
-                            utf8.encode(valor).length <= 72
-                        ? null
-                        : 'Use pelo menos 12 caracteres e até 72 bytes.';
-                  },
+                  decoration: const InputDecoration(
+                    labelText: 'Senha',
+                    errorMaxLines: 2,
+                  ),
+                  validator: validarSenha,
                 ),
               ],
               if (widget.acao == _Acao.gerarConvite)

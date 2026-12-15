@@ -31,7 +31,7 @@ class ContaAcesso {
         ativa,
         empresas.whereType<int>().toList(),
       ),
-    _ => throw const ApiException('A API retornou uma conta inválida.'),
+    _ => throw const ApiException('Não foi possível carregar os dados da conta. Tente novamente.'),
   };
 }
 
@@ -96,6 +96,6 @@ class AcessosApi {
       final expiraEm = DateTime.tryParse(data);
       if (expiraEm != null) return ConviteGerado(codigo, expiraEm.toLocal());
     }
-    throw const ApiException('A API retornou um convite inválido.');
+    throw const ApiException('Não foi possível gerar o convite. Tente novamente.');
   }
 }

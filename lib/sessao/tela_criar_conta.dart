@@ -1,8 +1,7 @@
-import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart';
 
-import 'mensagem_erro.dart';
+import '../validacao/validacao_texto.dart';
+import '../widgets/mensagem_erro.dart';
 import 'sessao_api.dart';
 
 class TelaCriarConta extends StatefulWidget {
@@ -102,9 +101,10 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
                         enableSuggestions: false,
                         decoration: const InputDecoration(
                           labelText: 'Escolha um login',
+                          errorMaxLines: 3,
                         ),
                         validator: (valor) =>
-                            _loginValido.hasMatch(valor?.trim() ?? '') ? null : 'Use de 3 a 100 letras, números, pontos, hífens ou sublinhados.',
+                            _loginValido.hasMatch(valor?.trim() ?? '') ? null : 'Use de 3 a 100 caracteres, sem espaços ou acentos. Você pode usar letras, números e os símbolos . _ -.',
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
@@ -116,15 +116,9 @@ class _TelaCriarContaState extends State<TelaCriarConta> {
                         decoration: const InputDecoration(
                           labelText: 'Crie uma senha',
                           helperText: 'Use pelo menos 12 caracteres.',
+                          errorMaxLines: 2,
                         ),
-                        validator: (valor) {
-                          final senha = valor ?? '';
-                          if (senha.runes.length < 12 ||
-                              utf8.encode(senha).length > 72) {
-                            return 'Use pelo menos 12 caracteres e até 72 bytes.';
-                          }
-                          return null;
-                        },
+                        validator: validarSenha,
                       ),
                       if (_erro case final String mensagem) ...[
                         const SizedBox(height: 12),

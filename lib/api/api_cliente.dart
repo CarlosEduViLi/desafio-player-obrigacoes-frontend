@@ -16,7 +16,7 @@ class ApiCliente {
   final Uri _origem;
 
   static const falhaConexao = ApiException(
-    'Não foi possível conectar à API. Tente novamente.',
+    'Não foi possível acessar o sistema. Verifique sua conexão e tente novamente.',
   );
 
   Future<http.Response> get(String caminho) =>
@@ -37,7 +37,7 @@ class ApiCliente {
         cabecalho.isEmpty ||
         token is! String ||
         token.isEmpty) {
-      throw const ApiException('A API não retornou a proteção de sessão.');
+      throw const ApiException('Não foi possível confirmar sua sessão. Atualize a página e tente novamente.');
     }
 
     final pedido = http.Request(metodo, _origem.resolve(caminho));
@@ -83,7 +83,7 @@ class ApiCliente {
   List<Map<String, Object?>> lista(http.Response resposta) =>
       _ler<List<Object?>>(resposta).map((item) {
         if (item is Map<String, Object?>) return item;
-        throw const ApiException('A API retornou uma resposta inválida.');
+        throw const ApiException('Não foi possível carregar os dados. Atualize a página e tente novamente.');
       }).toList();
 
   T _ler<T>(http.Response resposta) {
@@ -91,9 +91,9 @@ class ApiCliente {
       final dados = jsonDecode(utf8.decode(resposta.bodyBytes));
       if (dados is T) return dados;
     } on FormatException {
-      throw const ApiException('A API retornou uma resposta inválida.');
+      throw const ApiException('Não foi possível carregar os dados. Atualize a página e tente novamente.');
     }
-    throw const ApiException('A API retornou uma resposta inválida.');
+    throw const ApiException('Não foi possível carregar os dados. Atualize a página e tente novamente.');
   }
 
   Future<http.Response> _requisicao(
