@@ -90,98 +90,45 @@ void main() {
     },
   );
 
-  testWidgets(
-    'solicita cadastro de gestor e informa que a liberação depende de aprovação',
-    (tester) async {
-      Map<String, Object?>? solicitacao;
-      await tester.pumpWidget(
-        ObrigacoesApp(
-          api: _api(
-            MockClient((pedido) async {
-              switch (pedido.url.path) {
-                case '/api/sessao':
-                  return http.Response('', 401);
-                case '/api/sessao/csrf':
-                  return _json({
-                    'headerName': 'X-CSRF-TOKEN',
-                    'token': 'teste',
-                  });
-                case '/api/sessao/cadastro':
-                  expect(pedido.headers['x-csrf-token'], 'teste');
-                  solicitacao = (jsonDecode(
-                    utf8.decode(pedido.bodyBytes),
-                  ) as Map).cast<String, Object?>();
-                  return http.Response('', 202);
-                default:
-                  throw StateError('Rota não esperada: ${pedido.url.path}');
-              }
-            }),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Solicitar acesso'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButtonFormField<Perfil>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Gestor de empresa').last);
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField).at(0), 'Empresa Alfa');
-      await tester.enterText(find.byType(TextFormField).at(1), 'gestor.teste');
-      await tester.enterText(
-        find.byType(TextFormField).at(2),
-        'Senha-apenas-de-teste',
-      );
-      await tester.ensureVisible(find.text('Enviar solicitação'));
-      await tester.tap(find.text('Enviar solicitação'));
-      await tester.pumpAndSettle();
-      expect(solicitacao?['perfil'], 'GESTOR_EMPRESA');
-      expect(solicitacao?['empresaInformada'], 'Empresa Alfa');
-      expect(find.text('Solicitação recebida'), findsOneWidget);
-    },
-  );
-
-  testWidgets('aprova solicitação apenas com empresa ativa selecionada', (
+  testWidgets('cria conta, entra e ganha empresa após resgatar o convite', (
     tester,
   ) async {
-    var aprovada = false;
+    Map<String, Object?>? cadastro;
+    var entrou = false;
+    var vinculado = false;
+    final codigo = 'A' * 43;
     await tester.pumpWidget(
       ObrigacoesApp(
         api: _api(
           MockClient((pedido) async {
             switch (pedido.url.path) {
               case '/api/sessao':
+                if (!entrou) return http.Response('', 401);
                 return _json({
-                  'login': 'admin.teste',
-                  'perfil': 'ADMINISTRADOR',
+                  'login': 'gestor.teste',
+                  'perfil': 'GESTOR_EMPRESA',
+                  'empresaIds': vinculado ? [13] : [],
                 });
               case '/api/sessao/csrf':
                 return _json({'headerName': 'X-CSRF-TOKEN', 'token': 'teste'});
-              case '/api/empresas':
-                return _json([
-                  {'id': 13, 'nome': 'Empresa Ativa', 'situacao': 'ATIVO'},
-                  {'id': 14, 'nome': 'Empresa Inativa', 'situacao': 'INATIVO'},
-                ]);
-              case '/api/acessos/solicitacoes':
-                return _json(
-                  aprovada
-                      ? []
-                      : [
-                          {
-                            'id': 7,
-                            'login': 'gestor.teste',
-                            'perfil': 'GESTOR_EMPRESA',
-                            'empresaInformada': 'Empresa Ativa',
-                          },
-                        ],
-                );
-              case '/api/acessos/solicitacoes/7/aprovar':
-                expect(pedido.method, 'PUT');
-                expect(jsonDecode(pedido.body), {
-                  'empresaIds': [13],
-                });
-                aprovada = true;
+              case '/api/sessao/cadastro':
+                expect(pedido.headers['x-csrf-token'], 'teste');
+                cadastro = (jsonDecode(utf8.decode(pedido.bodyBytes)) as Map)
+                    .cast<String, Object?>();
+                return http.Response('', 201);
+              case '/api/sessao/login':
+                expect(pedido.bodyFields['username'], 'gestor.teste');
+                entrou = true;
                 return http.Response('', 204);
+              case '/api/sessao/convite':
+                expect(jsonDecode(pedido.body), {'codigo': codigo});
+                vinculado = true;
+                return http.Response('', 204);
+              case '/api/empresas':
+                expect(vinculado, isTrue);
+                return _json([
+                  {'id': 13, 'nome': 'Empresa Aurora', 'situacao': 'ATIVO'},
+                ]);
               default:
                 throw StateError('Rota não esperada: ${pedido.url.path}');
             }
@@ -190,27 +137,132 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(Tab, 'Solicitações'));
+    await tester.tap(find.widgetWithText(TextButton, 'Criar conta'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Revisar e aprovar'));
+    await tester.tap(find.byType(DropdownButtonFormField<Perfil>));
     await tester.pumpAndSettle();
-    final dialogo = find.byType(AlertDialog);
-    expect(
-      find.descendant(of: dialogo, matching: find.text('Empresa Inativa')),
-      findsNothing,
+    await tester.tap(find.text('Gestor de empresa').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'gestor.teste');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'Senha-apenas-de-teste',
     );
-    final aprovar = find.widgetWithText(FilledButton, 'Aprovar acesso');
-    expect(tester.widget<FilledButton>(aprovar).onPressed, isNull);
-    await tester.tap(
-      find.descendant(
-        of: dialogo,
-        matching: find.widgetWithText(CheckboxListTile, 'Empresa Ativa'),
-      ),
-    );
+    await tester.tap(find.text('Criar e entrar'));
     await tester.pumpAndSettle();
-    await tester.tap(aprovar);
+    expect(cadastro?['perfil'], 'GESTOR_EMPRESA');
+    expect(cadastro?.containsKey('empresaInformada'), isFalse);
+    expect(find.text('Sem empresas vinculadas'), findsOneWidget);
+
+    await tester.tap(find.text('Usar convite'));
     await tester.pumpAndSettle();
-    expect(aprovada, isTrue);
-    expect(find.text('Nenhuma solicitação pendente.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), codigo);
+    await tester.tap(find.text('Resgatar convite'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sem empresas vinculadas'), findsNothing);
+    expect(find.text('Empresa Aurora'), findsOneWidget);
+    expect(find.widgetWithText(Tab, 'Responsáveis'), findsNothing);
   });
+
+  testWidgets(
+    'ADM gera convite para empresa ativa e pode revogar vínculo e inativar conta',
+    (tester) async {
+      var ativa = true;
+      var vinculada = true;
+      final codigo = 'B' * 43;
+      await tester.pumpWidget(
+        ObrigacoesApp(
+          api: _api(
+            MockClient((pedido) async {
+              switch (pedido.url.path) {
+                case '/api/sessao':
+                  return _json({
+                    'login': 'admin.teste',
+                    'perfil': 'ADMINISTRADOR',
+                    'empresaIds': [],
+                  });
+                case '/api/sessao/csrf':
+                  return _json({
+                    'headerName': 'X-CSRF-TOKEN',
+                    'token': 'teste',
+                  });
+                case '/api/empresas':
+                  return _json([
+                    {'id': 13, 'nome': 'Empresa Aurora', 'situacao': 'ATIVO'},
+                    {
+                      'id': 14,
+                      'nome': 'Empresa Inativa',
+                      'situacao': 'INATIVO',
+                    },
+                  ]);
+                case '/api/acessos/contas':
+                  return _json([
+                    {
+                      'id': 7,
+                      'login': 'gestor.teste',
+                      'perfil': 'GESTOR_EMPRESA',
+                      'ativa': ativa,
+                      'empresaIds': vinculada ? [13] : [],
+                    },
+                  ]);
+                case '/api/acessos/convites':
+                  expect(pedido.headers['x-csrf-token'], 'teste');
+                  expect(jsonDecode(pedido.body), {
+                    'empresaId': 13,
+                    'perfil': 'GESTOR_EMPRESA',
+                  });
+                  return _json({
+                    'codigo': codigo,
+                    'expiraEm': '2027-01-04T14:00:00Z',
+                  }, 201);
+                case '/api/acessos/contas/7/empresas':
+                  expect(jsonDecode(pedido.body), {'empresaIds': []});
+                  vinculada = false;
+                  return http.Response('', 204);
+                case '/api/acessos/contas/7/situacao':
+                  expect(jsonDecode(pedido.body), {'ativa': false});
+                  ativa = false;
+                  return http.Response('', 204);
+                default:
+                  throw StateError('Rota não esperada: ${pedido.url.path}');
+              }
+            }),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(Tab, 'Contas e acessos'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gerar convite'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<Perfil>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gestor de empresa').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<int>));
+      await tester.pumpAndSettle();
+      expect(find.text('Empresa Inativa'), findsNothing);
+      await tester.tap(find.text('Empresa Aurora').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gerar código'));
+      await tester.pumpAndSettle();
+      expect(find.text(codigo), findsOneWidget);
+      await tester.tap(find.text('Fechar'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Editar vínculos'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(CheckboxListTile, 'Empresa Aurora'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Salvar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sem empresas vinculadas'), findsOneWidget);
+
+      await tester.tap(find.text('Inativar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Inativar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gestor de empresa · Inativa'), findsOneWidget);
+    },
+  );
 }

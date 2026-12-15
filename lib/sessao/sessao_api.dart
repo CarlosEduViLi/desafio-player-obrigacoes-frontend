@@ -21,10 +21,15 @@ enum Perfil {
 }
 
 class Sessao {
-  const Sessao({required this.login, required this.perfil});
+  const Sessao({
+    required this.login,
+    required this.perfil,
+    this.empresaIds = const [],
+  });
 
   final String login;
   final Perfil perfil;
+  final List<int> empresaIds;
 }
 
 typedef SessaoException = ApiException;
@@ -42,7 +47,14 @@ class SessaoApi {
     if (resposta.statusCode != 200) throw ApiCliente.falhaConexao;
     final dados = api.objeto(resposta);
     if (dados['login'] case final String login) {
-      return Sessao(login: login, perfil: Perfil.decodificar(dados['perfil']));
+      final empresas = dados['empresaIds'];
+      return Sessao(
+        login: login,
+        perfil: Perfil.decodificar(dados['perfil']),
+        empresaIds: empresas is List
+            ? empresas.whereType<int>().toList()
+            : const [],
+      );
     }
     throw const SessaoException('A API retornou uma sessão inválida.');
   }
@@ -68,23 +80,30 @@ class SessaoApi {
         ));
   }
 
-  Future<void> solicitarCadastro({
+  Future<void> cadastrar({
     required String login,
     required String senha,
     required Perfil perfil,
-    required String empresaInformada,
   }) async {
     final resposta = await api.alterar(
       'POST',
       '$_base/cadastro',
-      json: {
-        'login': login,
-        'senha': senha,
-        'perfil': perfil.codigo,
-        'empresaInformada': empresaInformada,
-      },
+      json: {'login': login, 'senha': senha, 'perfil': perfil.codigo},
     );
-    api.exigir(resposta, 202);
+    api.exigir(resposta, 201);
+  }
+
+  Future<Sessao> resgatarConvite(String codigo) async {
+    final resposta = await api.alterar(
+      'POST',
+      '$_base/convite',
+      json: {'codigo': codigo},
+    );
+    api.exigir(resposta, 204);
+    return await consultar() ??
+        (throw const SessaoException(
+          'Entre novamente para atualizar seus acessos.',
+        ));
   }
 
   Future<void> sair() async {

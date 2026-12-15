@@ -76,6 +76,13 @@ class _ObrigacoesAppState extends State<ObrigacoesApp> {
     }
   }
 
+  void _iniciarSessao(Sessao sessao) {
+    setState(() {
+      _sessao = sessao;
+      _erro = null;
+    });
+  }
+
   void _iniciarOperacao() {
     setState(() {
       _erro = null;
@@ -133,12 +140,15 @@ class _ObrigacoesAppState extends State<ObrigacoesApp> {
               ocupado: _ocupado,
               erro: _erro,
               aoSair: _sair,
+              aoAtualizar: _restaurar,
+              aoResgatar: _iniciarSessao,
             )
           : TelaLogin(
               api: widget.api,
               ocupado: _ocupado,
               erro: _erro,
               aoEntrar: _entrar,
+              aoCadastrar: _iniciarSessao,
             ),
     );
   }

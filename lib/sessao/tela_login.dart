@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'mensagem_erro.dart';
 import 'sessao_api.dart';
-import 'tela_solicitar_acesso.dart';
+import 'tela_criar_conta.dart';
 
 class TelaLogin extends StatefulWidget {
   const TelaLogin({
@@ -10,6 +10,7 @@ class TelaLogin extends StatefulWidget {
     required this.ocupado,
     required this.erro,
     required this.aoEntrar,
+    required this.aoCadastrar,
     super.key,
   });
 
@@ -17,6 +18,7 @@ class TelaLogin extends StatefulWidget {
   final bool ocupado;
   final String? erro;
   final Future<void> Function(String login, String senha) aoEntrar;
+  final ValueChanged<Sessao> aoCadastrar;
 
   @override
   State<TelaLogin> createState() => _TelaLoginState();
@@ -174,14 +176,15 @@ class _TelaLoginState extends State<TelaLogin> {
             TextButton(
               onPressed: widget.ocupado
                   ? null
-                  : () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => TelaSolicitarAcesso(api: widget.api),
+                  : () async {
+                      final sessao = await Navigator.of(context).push<Sessao>(
+                        MaterialPageRoute<Sessao>(
+                          builder: (_) => TelaCriarConta(api: widget.api),
                         ),
                       );
+                      if (mounted && sessao != null) widget.aoCadastrar(sessao);
                     },
-              child: const Text('Solicitar acesso'),
+              child: const Text('Criar conta'),
             ),
           ],
         ),

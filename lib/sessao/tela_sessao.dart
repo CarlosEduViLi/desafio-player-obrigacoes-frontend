@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../acessos/solicitacoes_api.dart';
-import '../acessos/tela_solicitacoes.dart';
+import '../acessos/acessos_api.dart';
+import '../acessos/tela_contas.dart';
 import '../cadastros/cadastros_api.dart';
 import '../cadastros/tela_cadastros.dart';
+import 'dialogo_convite.dart';
 import 'mensagem_erro.dart';
 import 'sessao_api.dart';
 
@@ -14,6 +15,8 @@ class TelaSessao extends StatelessWidget {
     required this.ocupado,
     required this.erro,
     required this.aoSair,
+    required this.aoAtualizar,
+    required this.aoResgatar,
     super.key,
   });
 
@@ -22,21 +25,43 @@ class TelaSessao extends StatelessWidget {
   final bool ocupado;
   final String? erro;
   final Future<void> Function() aoSair;
+  final Future<void> Function() aoAtualizar;
+  final ValueChanged<Sessao> aoResgatar;
+
+  Future<void> _abrirConvite(BuildContext context) async {
+    final nova = await showDialog<Sessao>(
+      barrierDismissible: false,
+      context: context,
+      builder: (_) => DialogoConvite(api: api),
+    );
+    if (nova != null && context.mounted) {
+      aoResgatar(nova);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Empresa vinculada à sua conta.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final administrador = sessao.perfil == Perfil.administrador;
-    final podeVerResponsaveis = sessao.perfil != Perfil.gestorEmpresa;
+    final semEmpresas = !administrador && sessao.empresaIds.isEmpty;
+    final podeVerResponsaveis =
+        administrador || (sessao.perfil == Perfil.funcionario && !semEmpresas);
     final cadastros = CadastrosApi(api.api);
     final abas = [
       const Tab(text: 'Empresas', icon: Icon(Icons.business_outlined)),
       if (podeVerResponsaveis)
         const Tab(text: 'Responsáveis', icon: Icon(Icons.people_outline)),
       if (administrador)
-        const Tab(text: 'Solicitações', icon: Icon(Icons.how_to_reg_outlined)),
+        const Tab(
+          text: 'Contas e acessos',
+          icon: Icon(Icons.manage_accounts_outlined),
+        ),
     ];
     final erros = erro;
     return DefaultTabController(
+      key: ValueKey((sessao.perfil, sessao.empresaIds.join(','))),
       length: abas.length,
       child: Scaffold(
         appBar: AppBar(
@@ -52,11 +77,13 @@ class TelaSessao extends StatelessWidget {
               ),
             ),
           ],
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: abas,
-          ),
+          bottom: semEmpresas
+              ? null
+              : TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  tabs: abas,
+                ),
         ),
         body: SafeArea(
           child: Column(
@@ -67,12 +94,23 @@ class TelaSessao extends StatelessWidget {
                 child: Wrap(
                   spacing: 12,
                   runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       sessao.login,
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                     Text(sessao.perfil.rotulo),
+                    if (!administrador && !semEmpresas) ...[
+                      TextButton(
+                        onPressed: () => _abrirConvite(context),
+                        child: const Text('Usar convite'),
+                      ),
+                      TextButton(
+                        onPressed: aoAtualizar,
+                        child: const Text('Atualizar acesso'),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -82,26 +120,28 @@ class TelaSessao extends StatelessWidget {
                   child: MensagemErro(erros),
                 ),
               Expanded(
-                child: TabBarView(
-                  children: [
-                    TelaCadastros(
-                      tipo: TipoCadastro.empresa,
-                      api: cadastros,
-                      podeEditar: administrador,
-                    ),
-                    if (podeVerResponsaveis)
-                      TelaCadastros(
-                        tipo: TipoCadastro.responsavel,
-                        api: cadastros,
-                        podeEditar: administrador,
+                child: semEmpresas
+                    ? _semEmpresas(context)
+                    : TabBarView(
+                        children: [
+                          TelaCadastros(
+                            tipo: TipoCadastro.empresa,
+                            api: cadastros,
+                            podeEditar: administrador,
+                          ),
+                          if (podeVerResponsaveis)
+                            TelaCadastros(
+                              tipo: TipoCadastro.responsavel,
+                              api: cadastros,
+                              podeEditar: administrador,
+                            ),
+                          if (administrador)
+                            TelaContas(
+                              api: AcessosApi(api.api),
+                              cadastros: cadastros,
+                            ),
+                        ],
                       ),
-                    if (administrador)
-                      TelaSolicitacoes(
-                        api: SolicitacoesApi(api.api),
-                        cadastros: cadastros,
-                      ),
-                  ],
-                ),
               ),
             ],
           ),
@@ -109,4 +149,42 @@ class TelaSessao extends StatelessWidget {
       ),
     );
   }
+
+  Widget _semEmpresas(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Sem empresas vinculadas',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Use um convite do escritório para acessar os dados de uma empresa.',
+            ),
+            const SizedBox(height: 20),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton(
+                  onPressed: () => _abrirConvite(context),
+                  child: const Text('Usar convite'),
+                ),
+                TextButton(
+                  onPressed: aoAtualizar,
+                  child: const Text('Atualizar acesso'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
