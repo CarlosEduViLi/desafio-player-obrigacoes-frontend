@@ -58,11 +58,31 @@ Senhas e nomes de empresas e responsáveis rejeitam emojis no cadastro e na edi�
 
 Após entrar, abra a aba **Obrigações** para consultar título, descrição, empresa, responsável e status. Use **Atualizar obrigações** para buscar os dados novamente. A API limita os resultados às empresas autorizadas para a conta. Cadastros inativos continuam disponíveis no histórico.
 
-Administradores e gestores usam **Nova obrigação** para cadastrar título, descrição opcional, empresa e responsável. O status inicial é Pendente. O botão de edição de cada card abre os dados atuais. Novas atribuições oferecem cadastros ativos. Na edição, vínculos atuais com cadastros inativos continuam disponíveis para preservar o histórico. A seleção de responsáveis é filtrada pela empresa escolhida.
+Administradores e gestores usam **Nova obrigação** para cadastrar título, descrição opcional, empresa, responsável e data de vencimento. O status inicial é Pendente. O botão de edição de cada card abre os dados atuais. Novas atribuições oferecem cadastros ativos. Na edição, vínculos atuais com cadastros inativos continuam disponíveis para preservar o histórico. A seleção de responsáveis é filtrada pela empresa escolhida.
 
 Nos cards, **Iniciar** avança de Pendente para Em andamento. **Concluir** pede confirmação e avança para Concluída. Cada operação é validada pela API. Uma obrigação concluída tem status definitivo. Durante o envio, o botão fica desabilitado para evitar solicitações duplicadas.
 
 Os cards mostram o nome do responsável. O responsável não vê ações de criação, edição ou mudança de status; permanece disponível o envio de documentos nas obrigações atribuídas a ele. A API aplica as mesmas restrições em URLs diretas.
+
+### Vencimento e ordem da lista
+
+O formulário exige uma data ao criar a obrigação e aceita datas passadas, de hoje e futuras. A seleção começa vazia. Na edição, o campo apresenta a data existente; cancelar o calendário mantém a seleção anterior. Registros antigos sem prazo permitem salvar outros dados e receber uma data quando ela for conhecida. A versão atual não oferece remoção de um prazo já informado.
+
+O cliente envia `dataVencimento` somente como `yyyy-MM-dd`, sem conversão UTC, e mostra `dd/MM/aaaa`. Respostas antigas com chave ausente ou `null` são apresentadas como **Sem vencimento**. Valores inválidos recebem tratamento de erro.
+
+| Obrigação | Indicador adicional |
+| --- | --- |
+| Aberta, com data anterior ao dia atual | Vencida |
+| Aberta, com vencimento no dia atual | Vence hoje |
+| Aberta, com vencimento entre amanhã e o terceiro dia, inclusive | Vence em breve |
+| Aberta, com vencimento posterior ao terceiro dia | Exibe a data, sem selo de urgência |
+| Sem vencimento ou concluída | Sem selo de urgência |
+
+Os indicadores usam texto e ícones, além das cores. “Vencida” não muda o status da obrigação. A referência é o calendário local do navegador; o uso em várias regiões exigirá definir explicitamente o fuso do escritório. O prazo é recalculado quando a tela é reconstruída, inclusive ao atualizar a lista.
+
+Depois da busca e do filtro por status, a lista apresenta: abertas com data, da mais antiga para a mais recente; abertas sem data; concluídas. O desempate é por ID. A ordenação trabalha sobre uma cópia e os contadores continuam representando o status dos registros carregados para a conta.
+
+Os testes fixam o dia de referência em 18/12/2026 para os limites de prazo. A conferência manual usa datas relativas ao dia da execução. Veja [QA de vencimento](docs/qa-vencimento.md).
 
 ## Documentos anexados
 
@@ -92,6 +112,7 @@ flutter build web --release --no-pub --no-web-resources-cdn
 - `lib/main.dart` restaura a sessão ao abrir a aplicação e alterna entre a tela de login e a tela autenticada.
 - `lib/sessao/`, `lib/cadastros/` e `lib/acessos/` contêm as telas de sessão, cadastros e gestão de contas e convites.
 - `lib/obrigacoes/` contém listagem, formulário de cadastro e edição e ações de status. Seus widgets específicos ficam em `lib/obrigacoes/widgets/`.
+- `lib/obrigacoes/prazo_obrigacao.dart` concentra classificação de prazo, formatação e ordenação. O indicador visual de urgência fica em `lib/obrigacoes/widgets/indicador_prazo_obrigacao.dart`, separado do status de negócio.
 - `lib/anexos/` reúne listagem, envio, download e integração com o seletor de arquivos do navegador.
 - `lib/widgets/` reúne componentes compartilhados entre funcionalidades, incluindo `PaginaLista`, `CampoBusca`, `CardRegistro`, `SeloRegistro`, `EstadoVazio` e `MensagemErro`. Cadastros e obrigações utilizam o mesmo card e a mesma estrutura de página.
 - `lib/validacao/` centraliza a identificação de emojis e a validação de senhas usada nos dois formulários de criação de conta.
@@ -99,7 +120,7 @@ flutter build web --release --no-pub --no-web-resources-cdn
 - `nginx.conf` serve os arquivos compilados e encaminha `/api` à API REST no Compose. A interface e suas requisições usam a mesma origem. Os arquivos estáticos são revalidados pelo navegador a cada uso para carregar as atualizações da interface.
 - `test/` cobre sessão, cadastros, convites, gestão de acessos, obrigações e anexos, incluindo falhas parciais no envio e recuperação do conteúdo baixado. `.github/workflows/ci.yml` automatiza análise, testes e build.
 
-Os 21 testes atuais incluem criação de responsável com login pelo gestor, filtros de obrigações, ações permitidas por perfil e envio de anexos pelo responsável sem habilitar ações de gestão. A autorização definitiva é aplicada pela API, inclusive em chamadas diretas às URLs.
+Os 30 testes atuais incluem criação de responsável com login pelo gestor, filtros de obrigações, ações permitidas por perfil e envio de anexos pelo responsável sem habilitar ações de gestão. A cobertura de vencimento verifica a leitura de respostas antigas, datas inválidas, envio sem hora/fuso, limites de urgência, ordenação, calendário, cancelamento e edição de registro legado. A autorização definitiva é aplicada pela API, inclusive em chamadas diretas às URLs.
 
 ## Melhorias futuras
 

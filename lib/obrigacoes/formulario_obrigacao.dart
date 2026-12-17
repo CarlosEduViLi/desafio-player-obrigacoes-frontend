@@ -4,6 +4,7 @@ import '../api/api_cliente.dart';
 import '../cadastros/cadastros_api.dart';
 import '../widgets/mensagem_erro.dart';
 import 'obrigacoes_api.dart';
+import 'prazo_obrigacao.dart';
 
 class FormularioObrigacao extends StatefulWidget {
   const FormularioObrigacao({
@@ -29,6 +30,10 @@ class _FormularioObrigacaoState extends State<FormularioObrigacao> {
   );
   late int? _empresaId = widget.obrigacao?.empresaId;
   late int? _responsavelId = widget.obrigacao?.responsavelId;
+  late DateTime? _dataVencimento = widget.obrigacao?.dataVencimento;
+  late final _vencimento = TextEditingController(
+    text: _dataVencimento == null ? '' : formatarVencimento(_dataVencimento!),
+  );
   late Future<_Vinculos> _vinculos = _carregar();
   bool _salvando = false;
   String? _erro;
@@ -37,6 +42,7 @@ class _FormularioObrigacaoState extends State<FormularioObrigacao> {
   void dispose() {
     _titulo.dispose();
     _descricao.dispose();
+    _vencimento.dispose();
     super.dispose();
   }
 
@@ -84,6 +90,7 @@ class _FormularioObrigacaoState extends State<FormularioObrigacao> {
         descricao: _descricao.text.isEmpty ? null : _descricao.text,
         empresaId: _empresaId!,
         responsavelId: _responsavelId!,
+        dataVencimento: _dataVencimento,
       );
       if (mounted) Navigator.of(context).pop(obrigacao);
     } on ApiException catch (erro) {
@@ -91,6 +98,24 @@ class _FormularioObrigacaoState extends State<FormularioObrigacao> {
     } finally {
       if (mounted) setState(() => _salvando = false);
     }
+  }
+
+  Future<void> _selecionarVencimento() async {
+    if (_salvando) return;
+    final data = await showDatePicker(
+      context: context,
+      initialDate: _dataVencimento,
+      firstDate: DateTime(1000),
+      lastDate: DateTime(9999, 12, 31),
+      helpText: 'Data de vencimento',
+      cancelText: 'Cancelar',
+      confirmText: 'Confirmar',
+    );
+    if (!mounted || data == null) return;
+    setState(() {
+      _dataVencimento = data;
+      _vencimento.text = formatarVencimento(data);
+    });
   }
 
   @override
@@ -228,6 +253,35 @@ class _FormularioObrigacaoState extends State<FormularioObrigacao> {
                               : (id) => _responsavelId = id,
                           validator: (id) =>
                               id == null ? 'Selecione o responsável.' : null,
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          key: const ValueKey('dataVencimento'),
+                          controller: _vencimento,
+                          readOnly: true,
+                          enabled: !_salvando,
+                          onTap: _selecionarVencimento,
+                          decoration: InputDecoration(
+                            labelText: 'Data de vencimento',
+                            hintText: 'Selecione uma data',
+                            helperText:
+                                widget.obrigacao != null &&
+                                    _dataVencimento == null
+                                ? 'Sem vencimento. Informe quando a data for conhecida.'
+                                : null,
+                            suffixIcon: IconButton(
+                              tooltip: 'Selecionar vencimento',
+                              onPressed: _salvando
+                                  ? null
+                                  : _selecionarVencimento,
+                              icon: const Icon(Icons.calendar_month_outlined),
+                            ),
+                          ),
+                          validator: (_) =>
+                              widget.obrigacao == null &&
+                                  _dataVencimento == null
+                              ? 'Informe a data de vencimento.'
+                              : null,
                         ),
                         if (_erro case final String mensagem) ...[
                           const SizedBox(height: 16),

@@ -34,6 +34,7 @@ class Obrigacao {
     required this.status,
     required this.empresaId,
     required this.responsavelId,
+    this.dataVencimento,
   });
 
   final int id;
@@ -42,6 +43,7 @@ class Obrigacao {
   final StatusObrigacao status;
   final int empresaId;
   final int responsavelId;
+  final DateTime? dataVencimento;
 
   factory Obrigacao.deJson(Map<String, Object?> json) => switch (json) {
     {
@@ -59,12 +61,30 @@ class Obrigacao {
         status: StatusObrigacao.decodificar(status),
         empresaId: empresaId,
         responsavelId: responsavelId,
+        dataVencimento: _lerDataVencimento(json['dataVencimento']),
       ),
     _ => throw const ApiException(
       'Não foi possível carregar a obrigação. Tente novamente.',
     ),
   };
+
+  static DateTime? _lerDataVencimento(Object? valor) {
+    if (valor == null) return null;
+    if (valor is String &&
+        RegExp(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$').hasMatch(valor)) {
+      final data = DateTime.tryParse(valor);
+      if (data != null && data.year >= 1000 && dataParaApi(data) == valor) {
+        return data;
+      }
+    }
+    throw const ApiException(
+      'Não foi possível carregar o vencimento da obrigação. Tente novamente.',
+    );
+  }
 }
+
+String dataParaApi(DateTime data) =>
+    '${data.year.toString().padLeft(4, '0')}-${data.month.toString().padLeft(2, '0')}-${data.day.toString().padLeft(2, '0')}';
 
 class ObrigacoesApi {
   const ObrigacoesApi(this.api);
@@ -93,6 +113,7 @@ class ObrigacoesApi {
     required String? descricao,
     required int empresaId,
     required int responsavelId,
+    DateTime? dataVencimento,
   }) async {
     final resposta = await api.alterar(
       id == null ? 'POST' : 'PUT',
@@ -102,6 +123,8 @@ class ObrigacoesApi {
         'descricao': descricao,
         'empresaId': empresaId,
         'responsavelId': responsavelId,
+        if (dataVencimento != null)
+          'dataVencimento': dataParaApi(dataVencimento),
       },
     );
     api.exigir(resposta, id == null ? 201 : 200);
