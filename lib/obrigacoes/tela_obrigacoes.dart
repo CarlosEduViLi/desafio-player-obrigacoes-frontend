@@ -11,6 +11,8 @@ import '../widgets/estado_vazio.dart';
 import '../widgets/mensagem_erro.dart';
 import 'obrigacoes_api.dart';
 import 'formulario_obrigacao.dart';
+import 'prazo_obrigacao.dart';
+import 'widgets/indicador_prazo_obrigacao.dart';
 import 'widgets/indicador_status_obrigacao.dart';
 import 'widgets/acao_status_obrigacao.dart';
 
@@ -21,6 +23,7 @@ class TelaObrigacoes extends StatefulWidget {
     required this.podeVerResponsaveis,
     this.podeEditar = false,
     this.podeEnviarAnexos,
+    this.relogio,
     super.key,
   });
 
@@ -29,6 +32,7 @@ class TelaObrigacoes extends StatefulWidget {
   final bool podeVerResponsaveis;
   final bool podeEditar;
   final bool? podeEnviarAnexos;
+  final DateTime Function()? relogio;
 
   @override
   State<TelaObrigacoes> createState() => _TelaObrigacoesState();
@@ -113,17 +117,19 @@ class _TelaObrigacoesState extends State<TelaObrigacoes> {
       final carregando = dados.connectionState == ConnectionState.waiting;
       final lista = dados.data;
       final consulta = normalizarBusca(_busca.text);
-      final obrigacoes =
-          lista?.obrigacoes.where((item) {
-            if (_status != null && item.status != _status) return false;
-            return [
-              item.titulo,
-              item.descricao ?? '',
-              lista.empresas[item.empresaId] ?? '',
-              lista.responsaveis[item.responsavelId] ?? '',
-            ].any((texto) => normalizarBusca(texto).contains(consulta));
-          }).toList() ??
-          [];
+      final hoje = (widget.relogio ?? DateTime.now)();
+      final obrigacoes = ordenarObrigacoes(
+        lista?.obrigacoes.where((item) {
+              if (_status != null && item.status != _status) return false;
+              return [
+                item.titulo,
+                item.descricao ?? '',
+                lista.empresas[item.empresaId] ?? '',
+                lista.responsaveis[item.responsavelId] ?? '',
+              ].any((texto) => normalizarBusca(texto).contains(consulta));
+            }) ??
+            const <Obrigacao>[],
+      );
       return PaginaLista(
         titulo: 'Obrigações',
         descricao:
@@ -198,7 +204,7 @@ class _TelaObrigacoesState extends State<TelaObrigacoes> {
               for (final obrigacao in obrigacoes)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: _cartao(obrigacao, lista),
+                  child: _cartao(obrigacao, lista, hoje),
                 ),
           ],
         ],
@@ -206,7 +212,11 @@ class _TelaObrigacoesState extends State<TelaObrigacoes> {
     },
   );
 
-  Widget _cartao(Obrigacao obrigacao, _DadosObrigacoes lista) => CardRegistro(
+  Widget _cartao(
+    Obrigacao obrigacao,
+    _DadosObrigacoes lista,
+    DateTime hoje,
+  ) => CardRegistro(
     key: ValueKey(obrigacao.id),
     titulo: obrigacao.titulo,
     subtitulo: obrigacao.descricao,
@@ -219,6 +229,13 @@ class _TelaObrigacoesState extends State<TelaObrigacoes> {
           )
         : null,
     detalhes: [
+      Text(
+        obrigacao.dataVencimento == null
+            ? 'Sem vencimento'
+            : 'Vencimento: ${formatarVencimento(obrigacao.dataVencimento!)}',
+      ),
+      if (classificarPrazo(obrigacao, hoje: hoje) case final prazo?)
+        IndicadorPrazoObrigacao(prazo),
       Text(
         'Empresa · ${lista.empresas[obrigacao.empresaId] ?? '#${obrigacao.empresaId}'}',
       ),

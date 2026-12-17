@@ -13,6 +13,19 @@ http.Response _json(Object dados, [int status = 200]) => http.Response(
   headers: {'content-type': 'application/json; charset=utf-8'},
 );
 
+Future<void> _selecionarData(WidgetTester tester, String data) async {
+  final campo = find.byKey(const ValueKey('dataVencimento'));
+  await tester.ensureVisible(campo);
+  await tester.pumpAndSettle();
+  await tester.tap(campo);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byIcon(Icons.edit_outlined).last);
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextFormField).last, data);
+  await tester.tap(find.text('Confirmar'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets(
     'cria e edita obrigação, mantendo vínculos que ficaram inativos',
@@ -20,6 +33,7 @@ void main() {
       Map<String, Object?>? obrigacao;
       var situacao = 'ATIVO';
       var falhar = true;
+      var prazoEsperado = '2026-12-20';
       final pedidos = <http.Request>[];
       final api = SessaoApi(
         MockClient((pedido) async {
@@ -59,6 +73,7 @@ void main() {
               expect(dados.containsKey('status'), isFalse);
               expect(dados['empresaId'], 31);
               expect(dados['responsavelId'], 7);
+              expect(dados['dataVencimento'], prazoEsperado);
               if (falhar) {
                 return _json({
                   'detail': 'A empresa foi inativada. Confira a seleção.',
@@ -83,10 +98,11 @@ void main() {
       expect(find.text('Informe o título.'), findsOneWidget);
       expect(find.text('Selecione a empresa.'), findsOneWidget);
       expect(find.text('Selecione o responsável.'), findsOneWidget);
+      expect(find.text('Informe a data de vencimento.'), findsOneWidget);
       expect(pedidos, isEmpty);
       final campos = find.byType(TextFormField);
       await tester.enterText(campos.first, 'Conferir documentos 📋');
-      await tester.enterText(campos.last, 'Descrição com emoji ✅');
+      await tester.enterText(campos.at(1), 'Descrição com emoji ✅');
       await tester.tap(find.byType(DropdownButtonFormField<int>).first);
       await tester.pumpAndSettle();
       expect(find.text('Empresa inativa'), findsNothing);
@@ -97,6 +113,7 @@ void main() {
       expect(find.text('Responsável inativo'), findsNothing);
       await tester.tap(find.text('Ana Silva').last);
       await tester.pumpAndSettle();
+      await _selecionarData(tester, '20/12/2026');
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
       expect(
@@ -123,6 +140,16 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Ana Silva (inativo, vínculo atual)'), findsOneWidget);
+      expect(find.text('20/12/2026'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('dataVencimento')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('dataVencimento')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancelar').last);
+      await tester.pumpAndSettle();
+      expect(find.text('20/12/2026'), findsOneWidget);
+      await _selecionarData(tester, '21/12/2026');
+      prazoEsperado = '2026-12-21';
       await tester.enterText(
         find.byType(TextFormField).first,
         'Conferência atualizada',
